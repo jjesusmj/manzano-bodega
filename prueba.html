@@ -1,0 +1,1210 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#D9231A">
+<meta name="apple-mobile-web-app-title" content="Depósitos">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<title>Depósitos</title>
+<script src="config.js"></script>
+<style>
+  :root{
+    --rojo:#D9231A; --rojo-osc:#B01A12; --rojo-claro:#FDECEB;
+    --texto:#1E1E1E; --gris:#6B6B6B; --borde:#E6E6E6; --fondo:#F7F7F7;
+    --radio:14px;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;background:var(--fondo);color:var(--texto);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    font-size:16px;-webkit-text-size-adjust:100%}
+  button,input{font:inherit;color:inherit}
+  button{cursor:pointer;border:0;background:none}
+  .oculto{display:none!important}
+
+  /* Cabecera */
+  header{position:sticky;top:0;z-index:5;background:var(--rojo);color:#fff;
+    padding:calc(10px + env(safe-area-inset-top)) max(14px, calc((100% - 532px) / 2)) 10px;display:flex;align-items:center;gap:12px}
+  header img{width:42px;height:42px;border-radius:10px;box-shadow:0 0 0 2px rgba(255,255,255,.85)}
+  header .titulo{flex:1;line-height:1.15}
+  header .titulo b{display:block;font-size:18px}
+  header .titulo span{font-size:13px;opacity:.9}
+  .btn-icono{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;color:#fff}
+  .btn-icono:active{background:rgba(255,255,255,.18)}
+  .btn-icono svg{width:24px;height:24px}
+
+  main{max-width:560px;margin:0 auto;padding:14px 14px 8px}
+  .tarjeta{background:#fff;border:1px solid var(--borde);border-radius:var(--radio);padding:14px;margin-bottom:12px}
+  .etiqueta{font-size:13px;font-weight:600;color:var(--gris);text-transform:uppercase;letter-spacing:.04em;margin:0 0 10px}
+
+  /* Selector segmentado */
+  .segmentos{display:flex;background:#EFEFEF;border-radius:12px;padding:4px;gap:4px}
+  .segmentos button{flex:1;min-height:44px;border-radius:9px;font-weight:600;color:#444}
+  .segmentos button[aria-pressed="true"]{background:#fff;color:var(--rojo);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+  .segmentos.grande button{min-height:50px;font-size:17px}
+  .segmentos.grande button[aria-pressed="true"]{background:var(--rojo);color:#fff}
+
+  /* Rejilla de depósitos */
+  .rejilla{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+  .rejilla button{min-height:48px;border-radius:10px;border:1.5px solid var(--borde);background:#fff;
+    font-size:18px;font-weight:700}
+  .rejilla button[aria-pressed="true"]{background:var(--rojo);border-color:var(--rojo);color:#fff}
+  .rejilla button.sin-datos{color:#B5B5B5;border-style:dashed}
+  .rejilla button.sin-datos[aria-pressed="true"]{color:#fff;border-style:solid}
+  .rejilla button:active{transform:scale(.96)}
+
+  /* Calculadora */
+  .cabecera-calc{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px}
+  .cabecera-calc h2{margin:0;font-size:20px}
+  .cabecera-calc small{color:var(--gris);font-size:12px;text-align:right}
+  .campo{display:flex;align-items:center;border:2px solid var(--borde);border-radius:12px;margin:12px 0;background:#fff}
+  .campo:focus-within{border-color:var(--rojo)}
+  .campo input{flex:1;min-width:0;border:0;outline:0;background:transparent;padding:12px 14px;
+    font-size:34px;font-weight:700;font-variant-numeric:tabular-nums}
+  .campo .unidad{padding:0 16px;font-size:20px;font-weight:600;color:var(--gris)}
+  .resultados{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+  .resultado{background:var(--rojo-claro);border-radius:12px;padding:12px 10px;min-width:0;overflow:hidden}
+  .resultado span{display:block;font-size:13px;color:var(--rojo-osc);font-weight:600}
+  .resultado b{display:block;font-size:clamp(18px,5.6vw,26px);font-variant-numeric:tabular-nums;margin-top:2px;white-space:nowrap}
+  .resultado b small{font-size:.6em;font-weight:600;color:var(--gris);margin-left:3px}
+  .aviso{margin-top:10px;padding:10px 12px;border-radius:10px;background:#FFF6E0;color:#7A5300;font-size:14px}
+  .vacio{color:var(--gris);text-align:center;padding:18px 6px;margin:0}
+
+  /* Botones */
+  .btn{display:block;width:100%;min-height:50px;border-radius:12px;font-weight:700;font-size:17px}
+  .btn-rojo{background:var(--rojo);color:#fff}
+  .btn-rojo:active{background:var(--rojo-osc)}
+  .btn-borde{border:1.5px solid var(--rojo);color:var(--rojo);background:#fff}
+  .btn-texto{color:var(--gris);min-height:44px;width:100%}
+  .btn[disabled]{opacity:.5}
+
+  /* Pantalla de acceso */
+  .acceso{position:relative;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    padding:24px;text-align:center;background:#fff}
+  .acceso img{width:120px;height:120px;border-radius:24px;margin-bottom:18px}
+  .acceso h1{font-size:22px;margin:0 0 4px}
+  .acceso p{color:var(--gris);margin:0 0 22px}
+  .acceso form{width:100%;max-width:320px}
+  .acceso input[type=password]{width:100%;text-align:center;font-size:24px;letter-spacing:.2em;
+    padding:12px;border:2px solid var(--borde);border-radius:12px;outline:0;margin-bottom:12px}
+  .acceso input[type=password]:focus{border-color:var(--rojo)}
+  .recordar{display:flex;align-items:center;justify-content:center;gap:8px;color:var(--gris);font-size:15px;margin:12px 0 0}
+  .recordar input{width:20px;height:20px;accent-color:var(--rojo)}
+  .error{color:var(--rojo-osc);font-weight:600;min-height:22px;margin:8px 0 0}
+
+  /* Anexo */
+  .lista-dep{list-style:none;margin:0;padding:0}
+  .lista-dep li button{width:100%;display:grid;grid-template-columns:54px 1fr auto;align-items:center;gap:10px;
+    text-align:left;padding:12px 4px;border-bottom:1px solid var(--borde)}
+  .lista-dep li:last-child button{border-bottom:0}
+  .lista-dep .num{font-size:20px;font-weight:800;color:var(--rojo);text-align:center}
+  .lista-dep .det{font-size:14px;color:var(--gris);line-height:1.35}
+  .lista-dep .det b{color:var(--texto);font-weight:600}
+  .lista-dep .flecha{color:#BBB;font-size:22px}
+  .form-ed label{display:block;font-size:14px;font-weight:600;color:var(--gris);margin:12px 0 6px}
+  .form-ed input{width:100%;font-size:20px;padding:11px 12px;border:2px solid var(--borde);border-radius:10px;outline:0}
+  .form-ed input:focus{border-color:var(--rojo)}
+  .form-ed .nota{font-size:13px;color:var(--gris);margin:4px 0 0}
+  .fila-btn{display:grid;gap:10px;margin-top:18px}
+
+  /* Diálogo y carga */
+  .velo{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:20;display:flex;align-items:center;justify-content:center;padding:20px}
+  .dialogo{background:#fff;border-radius:16px;padding:20px;width:100%;max-width:360px;text-align:center}
+  .dialogo p{margin:0 0 18px;font-size:17px}
+  .dialogo .fila-btn{grid-template-columns:1fr 1fr;margin-top:0}
+  .girando{width:36px;height:36px;border:4px solid rgba(255,255,255,.35);border-top-color:#fff;border-radius:50%;animation:g 0.8s linear infinite}
+  @keyframes g{to{transform:rotate(360deg)}}
+  .toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);
+    background:#1E1E1E;color:#fff;padding:12px 18px;border-radius:12px;z-index:30;font-size:15px;max-width:90vw;text-align:center}
+
+  .firma{text-align:center;font-size:10.5px;color:#ABABAB;letter-spacing:.04em;
+    padding:6px 0 calc(18px + env(safe-area-inset-bottom))}
+  .firma::before{content:"";display:block;width:20px;height:1.5px;border-radius:2px;background:var(--rojo);opacity:.3;margin:0 auto 6px}
+  .acceso .firma{position:absolute;left:0;right:0;bottom:0}
+  .firma b{color:var(--rojo);font-weight:600;opacity:.85}
+  @media (max-width:360px){ .rejilla{grid-template-columns:repeat(5,1fr)} }
+  @media (min-width:700px){ main{padding-top:24px} }
+
+  /* Pestañas Calcular · Camión · Traspaso */
+  header{flex-wrap:wrap}
+  .pestanas{flex-basis:100%;display:flex;gap:4px;background:rgba(0,0,0,.16);border-radius:12px;padding:4px}
+  .pestanas button{flex:1;min-height:44px;border-radius:9px;color:#fff;font-weight:700;font-size:16px}
+  .pestanas button[aria-pressed="true"]{background:#fff;color:var(--rojo)}
+  .tarjeta{scroll-margin-top:136px}
+
+  /* Depósito dibujado */
+  .dibujo{position:relative;margin-top:12px}
+  .dibujo svg{display:block;width:100%;height:auto;user-select:none;-webkit-user-select:none}
+  .dibujo svg text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+  .arrastre{position:absolute;top:0;bottom:0;right:0;width:36%;touch-action:none;cursor:ns-resize}
+  .pie-dibujo{margin:6px 0 0;font-size:13px;color:var(--gris);text-align:center}
+
+  /* Camión y traspaso */
+  .dos-campos{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:10px}
+  .campo-peq{display:block;font-size:13px;font-weight:600;color:var(--gris)}
+  .campo-peq .campo{margin:4px 0 0}
+  .campo-peq .campo input{font-size:24px;padding:10px 10px}
+  .campo-peq .campo .unidad{padding:0 10px;font-size:16px}
+  .veredicto{margin-top:12px;border-radius:12px;padding:12px 14px;font-size:15px;line-height:1.35}
+  .veredicto b{display:block;font-size:24px;line-height:1.15;margin-bottom:2px}
+  .veredicto.ok{background:#E6F4EA;color:#1E6B34}
+  .veredicto.no{background:var(--rojo-claro);color:var(--rojo-osc)}
+  .veredicto.na{background:#FFF6E0;color:#7A5300}
+  .sel-dep{display:block;width:100%;margin-top:4px;font-size:17px;font-weight:600;padding:11px 10px;border:2px solid var(--borde);border-radius:12px;background:#fff;color:var(--texto);-webkit-appearance:none;appearance:none}
+  .sel-dep:focus{outline:0;border-color:var(--rojo)}
+  .fila-kg{display:flex;gap:8px;align-items:flex-end;margin-top:12px}
+  .fila-kg .campo-peq{flex:1;min-width:0}
+  .campo-peq .campo input{width:100%}
+  .fila-kg .btn{width:auto;padding:0 16px;min-height:56px}
+  .tr-par{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:14px}
+  .tr-par h3{margin:0;font-size:15px;text-align:center}
+  .tr-res{margin:4px 0 0;font-size:14px;font-weight:700;text-align:center;line-height:1.35;font-variant-numeric:tabular-nums}
+  .rejilla button:disabled{opacity:.25}
+
+  /* Ordenador */
+  @media (min-width:760px){
+    header{padding-left:max(14px, calc((100% - 912px) / 2));padding-right:max(14px, calc((100% - 912px) / 2))}
+    #vCalc{max-width:940px}
+    .con-dibujo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:start}
+    .con-dibujo .dibujo{margin-top:0}
+    #tTr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 12px}
+    #tTr.oculto{display:none}
+    #tTrRes{grid-column:1/-1}
+    .tr-par{max-width:620px;margin-left:auto;margin-right:auto}
+  }
+</style>
+</head>
+<body>
+
+<!-- ACCESO -->
+<section id="vAcceso" class="acceso">
+  <img src="logo.png" alt="Aceites Manzano">
+  <h1>Capacidad Depósitos</h1>
+  <p>Bodega · Aceites Manzano</p>
+  <form id="fAcceso" autocomplete="off">
+    <input id="iPin" type="password" inputmode="numeric" placeholder="PIN" aria-label="PIN de entrada" autocomplete="off">
+    <button class="btn btn-rojo" type="submit">Entrar</button>
+    <label class="recordar"><input id="cRecordar" type="checkbox" checked> Recordar en este dispositivo</label>
+    <p class="error" id="eAcceso" role="alert"></p>
+  </form>
+  <footer class="firma">Por <b>JuanJe</b></footer>
+</section>
+
+<!-- APP -->
+<div id="vApp" class="oculto">
+  <header>
+    <img src="logo.png" alt="">
+    <div class="titulo"><b>Capacidad Depósitos</b><span>Bodega</span></div>
+    <button class="btn-icono" id="bAnexo" aria-label="Editar depósitos">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+    </button>
+    <nav class="pestanas" id="sTab" role="group" aria-label="Pantalla">
+      <button data-tab="calc" aria-pressed="true">Calcular</button>
+      <button data-tab="camion" aria-pressed="false">Camión</button>
+      <button data-tab="tr" aria-pressed="false">Traspaso</button>
+    </nav>
+  </header>
+
+  <!-- CALCULADORA -->
+  <main id="vCalc">
+   <div id="bSel">
+    <div class="segmentos grande" id="sTipo" role="group" aria-label="Tipo de aceite">
+      <button data-tipo="Oliva" aria-pressed="true">Oliva</button>
+      <button data-tipo="Semillas" aria-pressed="false">Semillas</button>
+    </div>
+
+    <div class="tarjeta" style="margin-top:12px">
+      <p class="etiqueta">Depósito</p>
+      <div class="rejilla" id="rejilla"></div>
+      <p class="vacio oculto" id="sinDep">No hay depósitos de este tipo. Añádelos desde el lápiz de arriba.</p>
+    </div>
+   </div>
+
+    <div class="tarjeta con-dibujo" id="tCalc">
+     <div>
+      <div class="cabecera-calc">
+        <h2 id="hDep">Elige un depósito</h2>
+        <small id="hConst"></small>
+      </div>
+      <div class="segmentos oculto" id="sModo" role="group" aria-label="Desde dónde se mide" style="margin-bottom:8px">
+        <button data-m="cilindro" aria-pressed="true">Desde el cilindro</button>
+        <button data-m="fondo" aria-pressed="false">Desde el fondo</button>
+      </div>
+      <div class="segmentos" id="sUnidad" role="group" aria-label="Dato que introduces">
+        <button data-u="cm" aria-pressed="true">cm</button>
+        <button data-u="kg" aria-pressed="false">kg</button>
+        <button data-u="litros" aria-pressed="false">litros</button>
+      </div>
+      <label class="campo">
+        <input id="iValor" type="text" inputmode="decimal" placeholder="0" aria-label="Valor" disabled>
+        <span class="unidad" id="uValor">cm</span>
+      </label>
+      <div class="resultados" id="resultados">
+        <div class="resultado"><span id="r1n">Kilos</span><b id="r1">–</b></div>
+        <div class="resultado"><span id="r2n">Litros</span><b id="r2">–</b></div>
+      </div>
+      <div class="aviso oculto" id="aviso"></div>
+     </div>
+     <div>
+      <div class="dibujo" id="dCalc"></div>
+      <p class="pie-dibujo oculto" id="pCalc">Arrastra sobre la regla amarilla para mover el nivel.</p>
+     </div>
+    </div>
+
+    <!-- CAMIÓN -->
+    <div class="tarjeta con-dibujo oculto" id="tCam">
+     <div>
+      <div class="cabecera-calc"><h2 id="hCam">Elige un depósito</h2></div>
+      <div class="segmentos oculto" id="sModoCam" role="group" aria-label="Desde dónde se mide">
+        <button data-m="cilindro" aria-pressed="true">Desde el cilindro</button>
+        <button data-m="fondo" aria-pressed="false">Desde el fondo</button>
+      </div>
+      <div class="dos-campos">
+        <label class="campo-peq">Nivel ahora
+          <span class="campo"><input id="iCamCm" type="text" inputmode="decimal" placeholder="0" disabled><span class="unidad">cm</span></span>
+        </label>
+        <label class="campo-peq">Kilos del camión
+          <span class="campo"><input id="iCamKg" type="text" inputmode="decimal" placeholder="0" disabled><span class="unidad">kg</span></span>
+        </label>
+      </div>
+      <div class="veredicto oculto" id="vCam"></div>
+     </div>
+     <div>
+      <div class="dibujo" id="dCam"></div>
+      <p class="pie-dibujo oculto" id="pCam">Liso: lo que hay ahora. Rayado: lo que entra. Arrastra sobre la regla amarilla para mover el nivel.</p>
+     </div>
+    </div>
+
+    <!-- TRASPASO -->
+    <div class="oculto" id="tTr">
+      <div class="tarjeta">
+        <p class="etiqueta">Sale de</p>
+        <div class="segmentos" id="sTipoO" role="group" aria-label="Tipo del depósito de origen">
+          <button data-tipo="Oliva" aria-pressed="true">Oliva</button>
+          <button data-tipo="Semillas" aria-pressed="false">Semillas</button>
+        </div>
+        <div class="rejilla" id="rejO" style="margin-top:10px"></div>
+        <label class="campo-peq" style="margin-top:12px"><span id="lO">Nivel ahora</span>
+          <span class="campo"><input id="iTrCmO" type="text" inputmode="decimal" placeholder="0"><span class="unidad">cm</span></span>
+        </label>
+      </div>
+      <div class="tarjeta">
+        <p class="etiqueta">Entra en</p>
+        <div class="segmentos" id="sTipoD" role="group" aria-label="Tipo del depósito de destino">
+          <button data-tipo="Oliva" aria-pressed="true">Oliva</button>
+          <button data-tipo="Semillas" aria-pressed="false">Semillas</button>
+        </div>
+        <div class="rejilla" id="rejD" style="margin-top:10px"></div>
+        <label class="campo-peq" style="margin-top:12px"><span id="lD">Nivel ahora</span>
+          <span class="campo"><input id="iTrCmD" type="text" inputmode="decimal" placeholder="0"><span class="unidad">cm</span></span>
+        </label>
+      </div>
+      <div class="tarjeta" id="tTrRes">
+        <div class="segmentos oculto" id="sModoTr" role="group" aria-label="Desde dónde se mide" style="margin-bottom:10px">
+          <button data-m="cilindro" aria-pressed="true">Desde el cilindro</button>
+          <button data-m="fondo" aria-pressed="false">Desde el fondo</button>
+        </div>
+        <div class="fila-kg" style="margin-top:0">
+          <label class="campo-peq">Kilos a pasar
+            <span class="campo"><input id="iTrKg" type="text" inputmode="decimal" placeholder="0"><span class="unidad">kg</span></span>
+          </label>
+          <button class="btn btn-borde" id="bMax">Máximo</button>
+        </div>
+        <div class="veredicto oculto" id="vTr"></div>
+        <div class="tr-par">
+          <div><h3 id="hO">Sale</h3><div class="dibujo" id="dO"></div><p class="tr-res" id="resO"></p></div>
+          <div><h3 id="hD">Entra</h3><div class="dibujo" id="dD"></div><p class="tr-res" id="resD"></p></div>
+        </div>
+        <p class="pie-dibujo">Liso: lo que hay. Rayado: lo que sale o entra. Arrastra sobre la regla amarilla para mover el nivel.</p>
+      </div>
+    </div>
+  </main>
+
+  <!-- ANEXO -->
+  <main id="vAnexo" class="oculto">
+    <button class="btn btn-texto" id="bVolver" style="text-align:left;width:auto;padding:0 4px">‹ Volver a la calculadora</button>
+    <div class="segmentos grande" id="sTipoEd" role="group" aria-label="Tipo de depósito" style="margin-top:6px">
+      <button data-tipo="Oliva" aria-pressed="true">Oliva</button>
+      <button data-tipo="Semillas" aria-pressed="false">Semillas</button>
+    </div>
+    <div class="tarjeta" style="margin-top:12px">
+      <ul class="lista-dep" id="listaEd"></ul>
+    </div>
+    <button class="btn btn-rojo" id="bNuevo">+ Añadir depósito</button>
+  </main>
+
+  <!-- FORMULARIO -->
+  <main id="vForm" class="oculto">
+    <div class="tarjeta form-ed">
+      <h2 id="hForm" style="margin:0 0 4px;font-size:20px">Depósito</h2>
+      <label for="fTipo">Tipo</label>
+      <div class="segmentos" id="sTipoForm" role="group">
+        <button type="button" data-tipo="Oliva" aria-pressed="true">Oliva</button>
+        <button type="button" data-tipo="Semillas" aria-pressed="false">Semillas</button>
+      </div>
+      <label for="fNum">Número</label>
+      <input id="fNum" type="text" inputmode="numeric">
+      <label for="fDes">Desnivel (kg)</label>
+      <input id="fDes" type="text" inputmode="text" placeholder="0">
+      <p class="nota">Puede ser negativo (ej. -280). Vacío cuenta como 0.</p>
+      <label for="fKo">Kg/cm oliva</label>
+      <input id="fKo" type="text" inputmode="decimal">
+      <label for="fKs">Kg/cm semillas</label>
+      <input id="fKs" type="text" inputmode="decimal">
+      <p class="nota">El depósito usa la constante de su tipo. La otra se guarda como referencia.</p>
+      <label for="fCono">Altura del cono inferior (cm)</label>
+      <input id="fCono" type="text" inputmode="decimal" placeholder="Vacío si no tiene cono">
+      <label for="fCil">Altura del cilindro (cm)</label>
+      <input id="fCil" type="text" inputmode="decimal" placeholder="Opcional">
+      <label for="fDen">Densidad (kg/L)</label>
+      <input id="fDen" type="text" inputmode="decimal" placeholder="Vacío = la general de Ajustes">
+      <p class="nota">Con altura de cono, el desnivel se calcula solo y se puede medir desde el cilindro o desde el fondo. La altura del cilindro sirve para avisar si la medida se pasa.</p>
+      <p class="error" id="eForm" role="alert"></p>
+      <div class="fila-btn">
+        <button class="btn btn-rojo" id="bGuardar">Guardar</button>
+        <button class="btn btn-borde" id="bBorrar">Borrar depósito</button>
+        <button class="btn btn-texto" id="bCancelar">Cancelar</button>
+      </div>
+    </div>
+  </main>
+  <footer class="firma">Por <b>JuanJe</b></footer>
+</div>
+
+<!-- Diálogos -->
+<div class="velo oculto" id="vCarga"><div class="girando"></div></div>
+<div class="velo oculto" id="vDialogo"><div class="dialogo">
+  <p id="dTexto"></p>
+  <input id="dInput" type="password" class="oculto" style="width:100%;font-size:20px;padding:11px;border:2px solid var(--borde);border-radius:10px;margin:-6px 0 16px;text-align:center" aria-label="Contraseña">
+  <div class="fila-btn"><button class="btn btn-borde" id="dNo">Cancelar</button><button class="btn btn-rojo" id="dSi">Aceptar</button></div>
+</div></div>
+<div class="toast oculto" id="toast"></div>
+
+<script>
+/*CALC-START*/
+function kDe(dep) {
+  return dep.tipo === 'Oliva' ? dep.kOliva : dep.kSemillas;
+}
+function configurado(dep) {
+  var k = kDe(dep);
+  return typeof k === 'number' && k > 0;
+}
+/** Convierte el texto del usuario ("12,5") en número. Devuelve null si no es válido. */
+function leerNumero(texto, permitirNegativo) {
+  var s = String(texto || '').trim().replace(/\s/g, '').replace(',', '.');
+  if (s === '') return null;
+  var patron = permitirNegativo ? /^-?\d*\.?\d+$|^-?\d+\.$/ : /^\d*\.?\d+$|^\d+\.$/;
+  if (!patron.test(s)) return null;
+  return Number(s);
+}
+/** Formato español con punto de miles y 2 decimales: 1.528,80 */
+function fmt(n) {
+  var neg = n < 0;
+  var partes = Math.abs(n).toFixed(2).split('.');
+  var entero = partes[0].replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  return (neg ? '-' : '') + entero + ',' + partes[1];
+}
+/** Densidad del depósito; si no tiene, la general de Ajustes. */
+function densidadDe(dep, general) {
+  return (typeof dep.densidad === 'number' && dep.densidad > 0) ? dep.densidad : general;
+}
+function tieneCono(dep) {
+  return typeof dep.alturaCono === 'number' && dep.alturaCono > 0;
+}
+/**
+ * Depósito normal:  KG = CM × k + desnivel  ·  inverso CM = (KG − desnivel) ÷ k
+ * Depósito con cono (altura hc). Kilos que caben en el cono: Vc = k × hc ÷ 3
+ *   Desde el cilindro: KG = CM × k + Vc
+ *   Desde el fondo:    CM ≤ hc → KG = Vc × (CM ÷ hc)³   ·   CM > hc → KG = (CM − hc) × k + Vc
+ * Litros = KG ÷ densidad
+ */
+function calcular(dep, unidad, valor, densidadGeneral, modo) {
+  var k = kDe(dep), rho = densidadDe(dep, densidadGeneral), cm, kg, l, avisos = [];
+  var cono = tieneCono(dep), hc = cono ? dep.alturaCono : 0, vc = cono ? k * hc / 3 : 0;
+  var fondo = cono && modo === 'fondo';
+  if (unidad === 'cm') {
+    cm = valor;
+    if (!cono) {
+      kg = cm * k + (dep.desnivel || 0);
+      if (kg < 0) { kg = 0; avisos.push('Por debajo del nivel mínimo: el depósito está a 0 kg.'); }
+    } else if (fondo) {
+      kg = cm <= hc ? vc * Math.pow(cm / hc, 3) : (cm - hc) * k + vc;
+    } else {
+      kg = cm * k + vc;
+    }
+    l = kg / rho;
+  } else {
+    kg = unidad === 'kg' ? valor : valor * rho;
+    l = unidad === 'litros' ? valor : kg / rho;
+    if (!cono) {
+      var c = dep.desnivel || 0;
+      cm = (kg - c) / k;
+      if (cm < 0) { cm = 0; avisos.push('Esa cantidad cabe en el fondo fijo del depósito (' + fmt(c) + ' kg): 0 cm.'); }
+    } else if (fondo) {
+      cm = kg <= vc ? hc * Math.cbrt(kg / vc) : hc + (kg - vc) / k;
+    } else {
+      cm = (kg - vc) / k;
+      if (cm < 0) { cm = 0; avisos.push('Esa cantidad cabe en el cono de abajo (' + fmt(vc) + ' kg): no llega al cilindro.'); }
+    }
+  }
+  if (typeof dep.alturaCilindro === 'number' && dep.alturaCilindro > 0) {
+    var limite = dep.alturaCilindro + (fondo ? hc : 0);
+    if (cm > limite + 1e-9) avisos.push('La medida pasa de lo alto del cilindro (' + fmt(limite) + ' cm): el resultado no es exacto.');
+  }
+  return { cm: cm, kg: kg, l: l, aviso: avisos.join(' ') };
+}
+/*CALC-END*/
+
+/* ---------- Estado ---------- */
+var E = {
+  pin: '', clave: '', densidad: 0, depositos: [],
+  tipo: 'Oliva', dep: null, unidad: 'cm', modo: 'cilindro',
+  tipoEd: 'Oliva', editando: null, tipoForm: 'Oliva',
+  tab: 'calc', cms: {}, trO: null, trD: null
+};
+var $ = function (id) { return document.getElementById(id); };
+var ALMACEN = 'cdb_pin';
+
+function guardarPin(p) { try { localStorage.setItem(ALMACEN, p); } catch (e) {} }
+function pinGuardado() { try { return localStorage.getItem(ALMACEN) || ''; } catch (e) { return ''; } }
+function olvidarPin() { try { localStorage.removeItem(ALMACEN); } catch (e) {} }
+var ALMACEN_MODO = 'cdb_modo';
+function guardarModo(m) { try { localStorage.setItem(ALMACEN_MODO, m); } catch (e) {} }
+function modoGuardado() { try { return localStorage.getItem(ALMACEN_MODO) === 'fondo' ? 'fondo' : 'cilindro'; } catch (e) { return 'cilindro'; } }
+E.modo = modoGuardado();
+
+/* ---------- Llamadas al servidor ---------- */
+var PARAMS = {
+  entrar: ['pin'],
+  comprobarEdicion: ['pin', 'clave'],
+  guardarDeposito: ['pin', 'clave', 'dep', 'original'],
+  borrarDeposito: ['pin', 'clave', 'tipo', 'numero']
+};
+function servidor(funcion, args, ok, error) {
+  var cuerpo = { accion: funcion };
+  PARAMS[funcion].forEach(function (n, i) { cuerpo[n] = args[i]; });
+  var fallo = function (msg) {
+    $('vCarga').classList.add('oculto');
+    if (error) error(msg); else aviso(msg);
+  };
+  $('vCarga').classList.remove('oculto');
+  fetch(window.API_URL, {
+    method: 'POST',
+    redirect: 'follow',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify(cuerpo)
+  })
+    .then(function (r) { return r.json(); })
+    .then(function (res) {
+      if (!res.ok) { fallo(res.error || 'Error desconocido.'); return; }
+      $('vCarga').classList.add('oculto');
+      ok(res.datos);
+    })
+    .catch(function () { fallo('Sin conexión con el servidor. Comprueba internet e inténtalo otra vez.'); });
+}
+
+function aviso(texto) {
+  var t = $('toast');
+  t.textContent = texto;
+  t.classList.remove('oculto');
+  clearTimeout(aviso.t);
+  aviso.t = setTimeout(function () { t.classList.add('oculto'); }, 3200);
+}
+
+function dialogo(texto, conClave, alAceptar) {
+  $('dTexto').textContent = texto;
+  $('dInput').value = '';
+  $('dInput').classList.toggle('oculto', !conClave);
+  $('vDialogo').classList.remove('oculto');
+  if (conClave) setTimeout(function () { $('dInput').focus(); }, 50);
+  $('dSi').onclick = function () { $('vDialogo').classList.add('oculto'); alAceptar($('dInput').value); };
+  $('dNo').onclick = function () { $('vDialogo').classList.add('oculto'); };
+}
+
+/* ---------- Acceso ---------- */
+function entrar(pin, silencioso) {
+  servidor('entrar', [pin], function (res) {
+    E.pin = pin; E.densidad = res.densidad; E.depositos = res.depositos;
+    if ($('cRecordar').checked) guardarPin(pin); else olvidarPin();
+    $('vAcceso').classList.add('oculto');
+    $('vApp').classList.remove('oculto');
+    pintarRejilla();
+  }, function (msg) {
+    if (silencioso) olvidarPin();
+    $('eAcceso').textContent = msg;
+    $('vAcceso').classList.remove('oculto');
+  });
+}
+$('fAcceso').addEventListener('submit', function (ev) {
+  ev.preventDefault();
+  $('eAcceso').textContent = '';
+  var p = $('iPin').value.trim();
+  if (!p) { $('eAcceso').textContent = 'Escribe el PIN.'; return; }
+  entrar(p, false);
+});
+
+/* ---------- Selectores ---------- */
+function marcar(grupo, attr, valor) {
+  Array.prototype.forEach.call($(grupo).querySelectorAll('button'), function (b) {
+    b.setAttribute('aria-pressed', String(b.getAttribute(attr) === valor));
+  });
+}
+$('sTipo').addEventListener('click', function (ev) {
+  var b = ev.target.closest('button'); if (!b) return;
+  E.tipo = b.dataset.tipo; E.dep = null;
+  marcar('sTipo', 'data-tipo', E.tipo);
+  pintarRejilla(); pintarTab();
+});
+var GRUPOS_MODO = ['sModo', 'sModoCam', 'sModoTr'];
+function marcarModos() { GRUPOS_MODO.forEach(function (g) { marcar(g, 'data-m', E.modo); }); }
+GRUPOS_MODO.forEach(function (g) {
+  $(g).addEventListener('click', function (ev) {
+    var b = ev.target.closest('button'); if (!b) return;
+    E.modo = b.dataset.m;
+    guardarModo(E.modo);
+    marcarModos();
+    pintarTab();
+  });
+});
+$('sUnidad').addEventListener('click', function (ev) {
+  var b = ev.target.closest('button'); if (!b) return;
+  E.unidad = b.dataset.u;
+  marcar('sUnidad', 'data-u', E.unidad);
+  $('iValor').value = '';
+  pintarCalc();
+  if (E.dep && configurado(E.dep)) $('iValor').focus();
+});
+
+/* ---------- Calculadora ---------- */
+function depositosDe(tipo) {
+  return E.depositos.filter(function (d) { return d.tipo === tipo; });
+}
+function pintarRejilla() {
+  var lista = depositosDe(E.tipo), cont = $('rejilla');
+  cont.innerHTML = '';
+  $('sinDep').classList.toggle('oculto', lista.length > 0);
+  lista.forEach(function (d) {
+    var b = document.createElement('button');
+    b.textContent = d.numero;
+    b.setAttribute('aria-label', 'Depósito ' + d.numero + (configurado(d) ? '' : ', sin configurar'));
+    b.setAttribute('aria-pressed', String(!!E.dep && E.dep.numero === d.numero));
+    if (!configurado(d)) b.className = 'sin-datos';
+    b.addEventListener('click', function () {
+      E.dep = d;
+      pintarRejilla(); pintarTab();
+      if (configurado(d)) {
+        var cam = E.tab === 'camion';
+        $(cam ? 'iCamCm' : 'iValor').focus();
+        $(cam ? 'tCam' : 'tCalc').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    });
+    cont.appendChild(b);
+  });
+}
+var NOMBRES = { cm: 'Centímetros', kg: 'Kilos', litros: 'Litros' };
+function pintarCalc() {
+  var d = E.dep, inp = $('iValor');
+  $('uValor').textContent = E.unidad === 'litros' ? 'L' : E.unidad;
+  var otros = ['cm', 'kg', 'litros'].filter(function (u) { return u !== E.unidad; });
+  $('r1n').textContent = NOMBRES[otros[0]];
+  $('r2n').textContent = NOMBRES[otros[1]];
+  $('aviso').classList.add('oculto');
+  $('r1').textContent = '–'; $('r2').textContent = '–';
+  $('sModo').classList.toggle('oculto', !(d && tieneCono(d)));
+  marcar('sModo', 'data-m', E.modo);
+
+  if (!d) {
+    $('hDep').textContent = 'Elige un depósito';
+    $('hConst').textContent = '';
+    inp.disabled = true; inp.value = '';
+    limpiarDibujo('dCalc', 'pCalc');
+    return;
+  }
+  $('hDep').textContent = 'Depósito ' + d.numero + ' · ' + d.tipo;
+  if (!configurado(d)) {
+    $('hConst').textContent = '';
+    inp.disabled = true; inp.value = '';
+    limpiarDibujo('dCalc', 'pCalc');
+    mostrarAviso('Este depósito no tiene la constante Kg/cm de ' + d.tipo.toLowerCase() + '. Complétala en el anexo (lápiz de arriba).');
+    return;
+  }
+  var rho = densidadDe(d, E.densidad);
+  $('hConst').innerHTML = fmtConst(kDe(d)) + ' kg/cm<br>' +
+    (tieneCono(d) ? 'cono ' + fmtConst(d.alturaCono) + ' cm' : 'desnivel ' + fmtConst(d.desnivel || 0) + ' kg') +
+    (rho !== E.densidad ? '<br>densidad ' + fmtConst(rho) : '');
+  inp.disabled = false;
+  recalcular();
+}
+function fmtConst(n) { return String(n).replace('.', ','); }
+function mostrarAviso(t) { $('aviso').textContent = t; $('aviso').classList.remove('oculto'); }
+
+function recalcular() {
+  var d = E.dep;
+  $('aviso').classList.add('oculto');
+  if (!d || !configurado(d)) return;
+  var texto = $('iValor').value;
+  if (texto.trim() === '') { $('r1').textContent = '–'; $('r2').textContent = '–'; dibujarCalc(0); return; }
+  var v = leerNumero(texto, false);
+  if (v === null) { $('r1').textContent = '–'; $('r2').textContent = '–'; mostrarAviso('Escribe solo números (usa coma para decimales).'); return; }
+  var r = calcular(d, E.unidad, v, E.densidad, E.modo);
+  E.cms[claveDep(d)] = r.cm;
+  dibujarCalc(r.cm);
+  var valores = { cm: r.cm, kg: r.kg, litros: r.l };
+  var otros = ['cm', 'kg', 'litros'].filter(function (u) { return u !== E.unidad; });
+  $('r1').innerHTML = fmt(valores[otros[0]]) + '<small>' + (otros[0] === 'litros' ? 'L' : otros[0]) + '</small>';
+  $('r2').innerHTML = fmt(valores[otros[1]]) + '<small>' + (otros[1] === 'litros' ? 'L' : otros[1]) + '</small>';
+  if (r.aviso) mostrarAviso(r.aviso);
+}
+$('iValor').addEventListener('input', recalcular);
+$('iValor').addEventListener('focus', function () {
+  setTimeout(function () { $('tCalc').scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 250);
+});
+
+/* ---------- Anexo ---------- */
+function mostrarVista(id) {
+  ['vCalc', 'vAnexo', 'vForm'].forEach(function (v) { $(v).classList.toggle('oculto', v !== id); });
+  $('sTab').classList.toggle('oculto', id !== 'vCalc');
+  window.scrollTo(0, 0);
+}
+$('bAnexo').addEventListener('click', function () {
+  if (E.clave) { abrirAnexo(); return; }
+  dialogo('Contraseña de edición', true, function (clave) {
+    if (!clave) return;
+    servidor('comprobarEdicion', [E.pin, clave], function () { E.clave = clave; abrirAnexo(); });
+  });
+});
+function abrirAnexo() { E.tipoEd = E.tipo; marcar('sTipoEd', 'data-tipo', E.tipoEd); pintarLista(); mostrarVista('vAnexo'); }
+$('bVolver').addEventListener('click', function () { mostrarVista('vCalc'); pintarRejilla(); pintarTab(); });
+$('sTipoEd').addEventListener('click', function (ev) {
+  var b = ev.target.closest('button'); if (!b) return;
+  E.tipoEd = b.dataset.tipo; marcar('sTipoEd', 'data-tipo', E.tipoEd); pintarLista();
+});
+function txt(n) { return (n === null || n === undefined) ? '—' : fmtConst(n); }
+function pintarLista() {
+  var ul = $('listaEd'); ul.innerHTML = '';
+  var lista = depositosDe(E.tipoEd);
+  if (!lista.length) { ul.innerHTML = '<li><p class="vacio">No hay depósitos de ' + E.tipoEd.toLowerCase() + '.</p></li>'; return; }
+  lista.forEach(function (d) {
+    var li = document.createElement('li'), b = document.createElement('button');
+    b.innerHTML = '<span class="num"></span><span class="det"></span><span class="flecha">›</span>';
+    b.querySelector('.num').textContent = d.numero;
+    b.querySelector('.det').innerHTML =
+      'Desnivel <b>' + txt(d.desnivel) + '</b> kg<br>' +
+      'Oliva <b>' + txt(d.kOliva) + '</b> · Semillas <b>' + txt(d.kSemillas) + '</b>' +
+      (tieneCono(d) ? '<br>Cono <b>' + txt(d.alturaCono) + '</b> cm · Cilindro <b>' + txt(d.alturaCilindro) + '</b> cm' : '') +
+      (typeof d.densidad === 'number' ? '<br>Densidad <b>' + txt(d.densidad) + '</b>' : '') +
+      (configurado(d) ? '' : '<br><b style="color:var(--rojo)">Sin configurar</b>');
+    b.addEventListener('click', function () { abrirForm(d); });
+    li.appendChild(b); ul.appendChild(li);
+  });
+}
+$('bNuevo').addEventListener('click', function () { abrirForm(null); });
+
+function abrirForm(d) {
+  E.editando = d;
+  E.tipoForm = d ? d.tipo : E.tipoEd;
+  marcar('sTipoForm', 'data-tipo', E.tipoForm);
+  var sig = depositosDe(E.tipoForm).reduce(function (m, x) { return Math.max(m, x.numero); }, 0) + 1;
+  $('hForm').textContent = d ? 'Editar depósito ' + d.numero + ' · ' + d.tipo : 'Nuevo depósito';
+  $('fNum').value = d ? d.numero : sig;
+  $('fDes').value = d && d.desnivel !== null ? fmtConst(d.desnivel) : '';
+  $('fKo').value = d && d.kOliva !== null ? fmtConst(d.kOliva) : '';
+  $('fKs').value = d && d.kSemillas !== null ? fmtConst(d.kSemillas) : '';
+  $('fCono').value = d && d.alturaCono !== null && d.alturaCono !== undefined ? fmtConst(d.alturaCono) : '';
+  $('fCil').value = d && d.alturaCilindro !== null && d.alturaCilindro !== undefined ? fmtConst(d.alturaCilindro) : '';
+  $('fDen').value = d && d.densidad !== null && d.densidad !== undefined ? fmtConst(d.densidad) : '';
+  $('bBorrar').classList.toggle('oculto', !d);
+  $('eForm').textContent = '';
+  mostrarVista('vForm');
+}
+$('sTipoForm').addEventListener('click', function (ev) {
+  var b = ev.target.closest('button'); if (!b) return;
+  E.tipoForm = b.dataset.tipo; marcar('sTipoForm', 'data-tipo', E.tipoForm);
+});
+$('bCancelar').addEventListener('click', function () { mostrarVista('vAnexo'); });
+
+function leerCampo(id, nombre, negativo) {
+  var t = $(id).value.trim();
+  if (t === '') return '';
+  var n = leerNumero(t, negativo);
+  if (n === null) throw new Error(nombre + ' no es un número válido.');
+  return n;
+}
+$('bGuardar').addEventListener('click', function () {
+  $('eForm').textContent = '';
+  var dep;
+  try {
+    var num = leerCampo('fNum', 'Número', false);
+    if (num === '' || num < 1 || Math.floor(num) !== num) throw new Error('El número debe ser un entero mayor que 0.');
+    dep = {
+      tipo: E.tipoForm, numero: num,
+      desnivel: leerCampo('fDes', 'Desnivel', true),
+      kOliva: leerCampo('fKo', 'Kg/cm oliva', false),
+      kSemillas: leerCampo('fKs', 'Kg/cm semillas', false),
+      alturaCono: leerCampo('fCono', 'Altura del cono', false),
+      alturaCilindro: leerCampo('fCil', 'Altura del cilindro', false),
+      densidad: leerCampo('fDen', 'Densidad', false)
+    };
+  } catch (e) { $('eForm').textContent = e.message; return; }
+  var orig = E.editando ? { tipo: E.editando.tipo, numero: E.editando.numero } : null;
+  servidor('guardarDeposito', [E.pin, E.clave, dep, orig], function (lista) {
+    E.depositos = lista; E.dep = null;
+    E.tipoEd = dep.tipo; marcar('sTipoEd', 'data-tipo', E.tipoEd);
+    pintarLista(); mostrarVista('vAnexo'); aviso('Guardado');
+  }, function (msg) { $('eForm').textContent = msg; });
+});
+$('bBorrar').addEventListener('click', function () {
+  var d = E.editando; if (!d) return;
+  dialogo('¿Borrar el depósito ' + d.numero + ' de ' + d.tipo + '? No se puede deshacer.', false, function () {
+    servidor('borrarDeposito', [E.pin, E.clave, d.tipo, d.numero], function (lista) {
+      E.depositos = lista; E.dep = null;
+      pintarLista(); mostrarVista('vAnexo'); aviso('Borrado');
+    }, function (msg) { $('eForm').textContent = msg; });
+  });
+});
+
+/* ---------- Pestañas ---------- */
+function claveDep(d) { return d.tipo + '|' + d.numero; }
+function depPorClave(k) {
+  for (var i = 0; i < E.depositos.length; i++) if (claveDep(E.depositos[i]) === k) return E.depositos[i];
+  return null;
+}
+function cmDe(d) { var v = E.cms[claveDep(d)]; return typeof v === 'number' ? v : null; }
+function txtNum(n) { return n === null || n === undefined ? '' : String(Math.round(n * 100) / 100).replace('.', ','); }
+function fmtD(n, dec) { var p = Math.abs(n).toFixed(dec).split('.'); return (n < 0 ? '-' : '') + p[0].replace(/\B(?=(\d{3})+(?!\d))/g, '.') + (dec ? ',' + p[1] : ''); }
+function kgEn(d, cm) { return calcular(d, 'cm', cm, E.densidad, E.modo).kg; }
+function cmPara(d, kg) { return calcular(d, 'kg', kg, E.densidad, E.modo).cm; }
+function limiteCm(d) {
+  if (!(typeof d.alturaCilindro === 'number' && d.alturaCilindro > 0)) return null;
+  return d.alturaCilindro + (tieneCono(d) && E.modo === 'fondo' ? d.alturaCono : 0);
+}
+
+$('sTab').addEventListener('click', function (ev) {
+  var b = ev.target.closest('button'); if (!b) return;
+  E.tab = b.dataset.tab;
+  marcar('sTab', 'data-tab', E.tab);
+  if (E.tab === 'calc' && E.dep && E.unidad === 'cm') $('iValor').value = txtNum(cmDe(E.dep));
+  pintarTab();
+  window.scrollTo(0, 0);
+});
+function pintarTab() {
+  $('bSel').classList.toggle('oculto', E.tab === 'tr');
+  $('tCalc').classList.toggle('oculto', E.tab !== 'calc');
+  $('tCam').classList.toggle('oculto', E.tab !== 'camion');
+  $('tTr').classList.toggle('oculto', E.tab !== 'tr');
+  marcarModos();
+  if (E.tab === 'calc') pintarCalc();
+  else if (E.tab === 'camion') pintarCam();
+  else pintarTr();
+}
+
+/* ---------- Si cabe o no ---------- */
+function entra(d, cm0, kgMas) {
+  var kg0 = kgEn(d, cm0), cm1 = cmPara(d, kg0 + kgMas), L = limiteCm(d);
+  if (L === null) {
+    return { cm1: cm1, hueco: null, clase: 'na', titulo: 'Quedará en ' + fmt(cm1) + ' cm',
+      texto: 'Este depósito no tiene altura máxima, así que no puedo decir si cabe. Añádela en el anexo (lápiz de arriba).' };
+  }
+  var hueco = kgEn(d, L) - kg0;
+  var techo = tieneCono(d) ? ' El techo del depósito no se llena ni se cuenta.' : '';
+  if (kgMas <= hueco + 1e-9) {
+    return { cm1: cm1, hueco: hueco, clase: 'ok', titulo: 'Cabe',
+      texto: 'Quedará en ' + fmt(cm1) + ' cm. Aún caben ' + fmt(hueco - kgMas) + ' kg (' + fmt(L - cm1) + ' cm) hasta los ' + fmtD(L, L % 1 ? 2 : 0) + ' cm.' + techo };
+  }
+  return { cm1: L, hueco: hueco, clase: 'no', titulo: 'No cabe',
+    texto: 'Sobran ' + fmt(kgMas - Math.max(0, hueco)) + ' kg. Hasta los ' + fmtD(L, L % 1 ? 2 : 0) + ' cm solo caben ' + fmt(Math.max(0, hueco)) + ' kg.' + techo };
+}
+function veredicto(id, clase, titulo, texto) {
+  var v = $(id);
+  v.className = 'veredicto ' + clase;
+  v.innerHTML = '';
+  var b = document.createElement('b'); b.textContent = titulo; v.appendChild(b);
+  if (texto) v.appendChild(document.createTextNode(texto));
+}
+
+/* ---------- Camión ---------- */
+function pintarCam() {
+  var d = E.dep, ok = !!(d && configurado(d));
+  $('hCam').textContent = d ? 'Depósito ' + d.numero + ' · ' + d.tipo : 'Elige un depósito';
+  $('sModoCam').classList.toggle('oculto', !(d && tieneCono(d)));
+  $('iCamCm').disabled = !ok; $('iCamKg').disabled = !ok;
+  if (!ok) {
+    limpiarDibujo('dCam', 'pCam');
+    if (d) veredicto('vCam', 'na', 'Sin constante', 'Este depósito no tiene la constante Kg/cm. Complétala en el anexo (lápiz de arriba).');
+    else $('vCam').classList.add('oculto');
+    return;
+  }
+  if (document.activeElement !== $('iCamCm')) $('iCamCm').value = txtNum(cmDe(d));
+  calcCam();
+}
+function calcCam() {
+  var d = E.dep; if (!d || !configurado(d)) return;
+  var tCm = $('iCamCm').value, tKg = $('iCamKg').value;
+  var cm0 = tCm.trim() === '' ? null : leerNumero(tCm, false);
+  var kgMas = tKg.trim() === '' ? 0 : leerNumero(tKg, false);
+  if ((tCm.trim() !== '' && cm0 === null) || kgMas === null) {
+    veredicto('vCam', 'na', 'Revisa los datos', 'Escribe solo números (usa coma para decimales).'); return;
+  }
+  if (cm0 === null) { delete E.cms[claveDep(d)]; } else { E.cms[claveDep(d)] = cm0; }
+  if (cm0 === null) {
+    veredicto('vCam', 'na', 'Falta el nivel', 'Escribe los centímetros que ves ahora en la regla del depósito.');
+    dibujar('dCam', 'pCam', d, 0, null, alArrastrarCam);
+    return;
+  }
+  var kg0 = kgEn(d, cm0);
+  if (!kgMas) {
+    var L = limiteCm(d);
+    veredicto('vCam', 'na', 'Hay ' + fmt(kg0) + ' kg',
+      L === null ? 'Escribe los kilos del camión.' : 'Caben ' + fmt(Math.max(0, kgEn(d, L) - kg0)) + ' kg más hasta los ' + fmtD(L, L % 1 ? 2 : 0) + ' cm. Escribe los kilos del camión.');
+    dibujar('dCam', 'pCam', d, cm0, null, alArrastrarCam);
+    return;
+  }
+  var r = entra(d, cm0, kgMas);
+  veredicto('vCam', r.clase, r.titulo, r.texto);
+  dibujar('dCam', 'pCam', d, cm0, r.cm1, alArrastrarCam);
+}
+function alArrastrarCam(cm) { $('iCamCm').value = txtNum(cm); calcCam(); }
+['iCamCm', 'iCamKg'].forEach(function (id) {
+  $(id).addEventListener('input', calcCam);
+  $(id).addEventListener('focus', function () {
+    setTimeout(function () { $('tCam').scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 250);
+  });
+});
+
+/* ---------- Traspaso ---------- */
+E.trTipoO = 'Oliva'; E.trTipoD = 'Oliva';
+function rejillaTr(id, tipo, clave, otra, alElegir) {
+  var cont = $(id); cont.innerHTML = '';
+  depositosDe(tipo).forEach(function (d) {
+    var b = document.createElement('button'), k = claveDep(d);
+    b.textContent = d.numero;
+    b.setAttribute('aria-label', d.tipo + ' ' + d.numero);
+    b.setAttribute('aria-pressed', String(k === clave));
+    if (!configurado(d) || k === otra) { b.disabled = true; if (!configurado(d)) b.className = 'sin-datos'; }
+    b.addEventListener('click', function () { alElegir(k); });
+    cont.appendChild(b);
+  });
+}
+function pintarTr() {
+  if (E.trO && !depPorClave(E.trO)) E.trO = null;
+  if (E.trD && !depPorClave(E.trD)) E.trD = null;
+  marcar('sTipoO', 'data-tipo', E.trTipoO); marcar('sTipoD', 'data-tipo', E.trTipoD);
+  rejillaTr('rejO', E.trTipoO, E.trO, E.trD, function (k) { E.trO = k; pintarTr(); $('iTrCmO').focus(); });
+  rejillaTr('rejD', E.trTipoD, E.trD, E.trO, function (k) { E.trD = k; pintarTr(); $('iTrCmD').focus(); });
+  var O = depPorClave(E.trO), D = depPorClave(E.trD);
+  $('lO').textContent = O ? 'Nivel ahora en ' + O.tipo + ' ' + O.numero : 'Nivel ahora';
+  $('lD').textContent = D ? 'Nivel ahora en ' + D.tipo + ' ' + D.numero : 'Nivel ahora';
+  $('iTrCmO').disabled = !O; $('iTrCmD').disabled = !D;
+  $('sModoTr').classList.toggle('oculto', !((O && tieneCono(O)) || (D && tieneCono(D))));
+  if (document.activeElement !== $('iTrCmO')) $('iTrCmO').value = O ? txtNum(cmDe(O)) : '';
+  if (document.activeElement !== $('iTrCmD')) $('iTrCmD').value = D ? txtNum(cmDe(D)) : '';
+  calcTr();
+}
+function calcTr() {
+  var O = depPorClave(E.trO), D = depPorClave(E.trD);
+  $('hO').textContent = O ? 'Sale · ' + O.tipo + ' ' + O.numero : 'Sale';
+  $('hD').textContent = D ? 'Entra · ' + D.tipo + ' ' + D.numero : 'Entra';
+  $('resO').innerHTML = ''; $('resD').innerHTML = '';
+  if (!O || !D) {
+    veredicto('vTr', 'na', 'Elige los depósitos', 'Toca el número del depósito de donde sale y del depósito donde entra.');
+    if (O) dibujar('dO', null, O, cmDe(O) || 0, null, alArrastrarO); else limpiarDibujo('dO');
+    if (D) dibujar('dD', null, D, cmDe(D) || 0, null, alArrastrarD); else limpiarDibujo('dD');
+    return;
+  }
+  function leer(id) { var t = $(id).value; return t.trim() === '' ? null : leerNumero(t, false); }
+  var cmO = leer('iTrCmO'), cmD = leer('iTrCmD'), tKg = $('iTrKg').value;
+  var m = tKg.trim() === '' ? 0 : leerNumero(tKg, false);
+  if (cmO !== null) E.cms[claveDep(O)] = cmO;
+  if (cmD !== null) E.cms[claveDep(D)] = cmD;
+  if (m === null || ($('iTrCmO').value.trim() && cmO === null) || ($('iTrCmD').value.trim() && cmD === null)) {
+    veredicto('vTr', 'na', 'Revisa los datos', 'Escribe solo números (usa coma para decimales).'); return;
+  }
+  if (cmO === null || cmD === null) {
+    veredicto('vTr', 'na', 'Falta el nivel', 'Escribe los centímetros que ves ahora en los dos depósitos.');
+    dibujar('dO', null, O, cmO || 0, null, alArrastrarO);
+    dibujar('dD', null, D, cmD || 0, null, alArrastrarD);
+    return;
+  }
+  var kgO = kgEn(O, cmO), kgD = kgEn(D, cmD), falta = m > kgO + 1e-9, mm = Math.min(m, kgO);
+  var cmO1 = cmPara(O, kgO - mm), rD = entra(D, cmD, mm), mueve = m > 0 && !falta;
+  if (!m) {
+    var h = rD.hueco;
+    veredicto('vTr', 'na', 'Escribe los kilos a pasar',
+      O.tipo + ' ' + O.numero + ' tiene ' + fmt(kgO) + ' kg.' + (h === null ? '' : ' En ' + D.tipo + ' ' + D.numero + ' caben ' + fmt(Math.max(0, h)) + ' kg más.'));
+  } else if (falta) {
+    veredicto('vTr', 'no', 'El origen no tiene tantos kilos', O.tipo + ' ' + O.numero + ' solo tiene ' + fmt(kgO) + ' kg.');
+  } else {
+    veredicto('vTr', rD.clase, rD.titulo, rD.texto);
+  }
+  function linea(a, b, u, dec) { return mueve ? fmtD(a, dec) + ' → ' + fmtD(b, dec) + ' ' + u : fmtD(a, dec) + ' ' + u; }
+  $('resO').innerHTML = linea(cmO, cmO1, 'cm', 1) + '<br>' + linea(kgO, kgO - mm, 'kg', 0);
+  $('resD').innerHTML = linea(cmD, rD.cm1, 'cm', 1) + '<br>' + linea(kgD, Math.min(kgD + mm, rD.hueco === null ? Infinity : kgD + Math.max(0, rD.hueco)), 'kg', 0);
+  dibujar('dO', null, O, cmO, mueve ? cmO1 : null, alArrastrarO);
+  dibujar('dD', null, D, cmD, mueve ? rD.cm1 : null, alArrastrarD);
+}
+function alArrastrarO(cm) { $('iTrCmO').value = txtNum(cm); calcTr(); }
+function alArrastrarD(cm) { $('iTrCmD').value = txtNum(cm); calcTr(); }
+$('sTipoO').addEventListener('click', function (ev) {
+  var b = ev.target.closest('button'); if (!b) return;
+  E.trTipoO = b.dataset.tipo; if (!E.trD) E.trTipoD = E.trTipoO; pintarTr();
+});
+$('sTipoD').addEventListener('click', function (ev) {
+  var b = ev.target.closest('button'); if (!b) return;
+  E.trTipoD = b.dataset.tipo; pintarTr();
+});
+['iTrCmO', 'iTrCmD', 'iTrKg'].forEach(function (id) { $(id).addEventListener('input', calcTr); });
+$('iTrKg').addEventListener('focus', function () {
+  setTimeout(function () { $('tTrRes').scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 250);
+});
+$('bMax').addEventListener('click', function () {
+  var O = depPorClave(E.trO), D = depPorClave(E.trD);
+  var cmO = leerNumero($('iTrCmO').value, false), cmD = leerNumero($('iTrCmD').value, false);
+  if (!O || !D || cmO === null || cmD === null) { aviso('Elige los dos depósitos y escribe su nivel.'); return; }
+  var kgO = kgEn(O, cmO), h = entra(D, cmD, 0).hueco;
+  $('iTrKg').value = txtNum(h === null ? kgO : Math.max(0, Math.min(kgO, h)));
+  calcTr();
+});
+
+/* ---------- Calculadora: dibujo ---------- */
+function dibujarCalc(cm) { if (E.dep && configurado(E.dep)) dibujar('dCalc', 'pCalc', E.dep, cm, null, alArrastrarCalc); }
+function alArrastrarCalc(cm) {
+  if (E.unidad !== 'cm') { E.unidad = 'cm'; marcar('sUnidad', 'data-u', 'cm'); pintarCalc(); }
+  $('iValor').value = txtNum(cm);
+  recalcular();
+}
+
+/* ---------- Depósito dibujado (regla doble cm / kg) ---------- */
+var COLOR_ACEITE = { Oliva: ['#7d8a12', '#d4b81c'], Semillas: ['#c99a10', '#f3d34a'] };
+function limpiarDibujo(id, pie) { $(id).innerHTML = ''; $(id)._g = null; if (pie) $(pie).classList.add('oculto'); }
+function dibujar(id, pie, d, cmA, cmB, alArrastrar) {
+  var compacto = id === 'dO' || id === 'dD';
+  var g = compacto ? geoCompacto(d, cmA, cmB, id) : geoTanque(d, cmA, cmB, id === 'dCalc' ? 560 : 600, id);
+  var c = $(id);
+  c.innerHTML = (compacto ? svgCompacto(g) : svgTanque(g)) + '<div class="arrastre" aria-hidden="true"></div>';
+  c._g = g; c._cb = alArrastrar;
+  if (pie) $(pie).classList.remove('oculto');
+}
+/* Altura física p (cm sobre la soldadura o el fondo plano) donde hay esos kg. Solo para dibujar. */
+function alturaDeKg(d, kg) {
+  var k = kDe(d);
+  if (!tieneCono(d)) return (kg - (d.desnivel || 0)) / k;
+  var hc = d.alturaCono, vc = k * hc / 3;
+  return kg <= vc ? hc * Math.cbrt(Math.max(0, kg) / vc) - hc : (kg - vc) / k;
+}
+function geoTanque(d, cmA, cmB, VH, uid) {
+  var cono = tieneCono(d), hc = cono ? d.alturaCono : 0, techo = cono ? hc : 0; /* techo: solo dibujo, no se calcula */
+  var off = cono && E.modo === 'fondo' ? hc : 0, fs = 17, R = 92, CX = 202, TOP = 52;
+  var lim = typeof d.alturaCilindro === 'number' && d.alturaCilindro > 0 ? d.alturaCilindro : 0;
+  var pA = cmA - off, pB = cmB === null ? pA : cmB - off;
+  var Ptop = lim || Math.max(100, Math.ceil(Math.max(pA, pB, 0) * 1.25 / 50) * 50);
+  var s = (VH - TOP - 50) / (techo + Ptop + hc);
+  var Y1 = TOP + techo * s, Y2 = Y1 + Ptop * s, AY = Y2 + hc * s, FL = AY + (cono ? 34 : 14);
+  var pts = techo ? [[CX, TOP]] : [[CX - R, Y1]];
+  pts.push([CX + R, Y1], [CX + R, Y2]); if (cono) pts.push([CX, AY]); pts.push([CX - R, Y2]); if (techo) pts.push([CX - R, Y1]);
+  function yP(p) { return Y2 - Math.max(-hc, Math.min(p, Ptop + techo)) * s; }
+  var yA = yP(pA), yB = yP(pB), oy = Math.max(yA, yB), by = Math.min(yA, yB);
+  if (pA <= -hc + 0.001 && pB <= -hc + 0.001) oy = AY + 4;
+  var Z = off ? AY : Y2, rlen = Ptop + off, rTop = Z - rlen * s;
+  var paso = [10, 20, 25, 50, 100, 200, 500].filter(function (x) { return x * s >= fs * 2.4; })[0] || 500;
+  var menor = 10 * s >= 5 ? 10 : paso / 2, ct = [];
+  for (var c = 0; c <= rlen + 0.01; c += menor) {
+    var y = Z - c * s, et = Math.abs(c / paso - Math.round(c / paso)) < 1e-6;
+    ct.push({ y: y, et: et, txt: et && c > 0 ? String(c) : '' });
+  }
+  var kgTope = kgEn(d, rlen), kgMin = cono ? 0 : Math.max(0, d.desnivel || 0), kt = [];
+  var kPaso = [100, 200, 250, 500, 1000, 2000, 2500, 5000, 10000, 20000, 25000, 50000].filter(function (x) { return (kgTope - kgMin) / x <= 6; })[0] || 50000;
+  for (var kg = Math.ceil(kgMin / kPaso) * kPaso; kg <= kgTope + 0.01; kg += kPaso) {
+    var yk = yP(alturaDeKg(d, kg)); if (yk < rTop - 1) break;
+    kt.push({ y: yk, txt: fmtD(kg, 0) });
+  }
+  var marcas = [{ y: yA, col: '#c8102e', dash: '', py: yA - 15, cm: fmtD(cmA, 1) + ' cm', kg: fmtD(kgEn(d, cmA), 0) + ' kg' }];
+  if (cmB !== null && Math.abs(cmB - cmA) > 0.05) {
+    var py = yB - 15; if (Math.abs(yB - yA) < 33) py = yB < yA ? yA - 49 : yA + 19;
+    marcas.push({ y: yB, col: '#17191c', dash: '6 4', py: py, cm: fmtD(cmB, 1) + ' cm', kg: fmtD(kgEn(d, cmB), 0) + ' kg' });
+  }
+  marcas.forEach(function (m) { m.py = Math.max(2, Math.min(VH - 32, m.py)); });
+  var textoTecho = cono ? ['Techo: no se llena', 'ni se calcula'] : (lim ? [] : ['Sin altura máxima']);
+  var yTexto = Y1 + fs * 1.5;
+  if (marcas.some(function (m) { return m.y < yTexto + fs * 1.6 + 8; })) textoTecho = [];
+  return { uid: uid, VH: VH, fs: fs, R: R, CX: CX, TOP: TOP, Y1: Y1, Y2: Y2, AY: AY, FL: FL, cono: cono, techo: techo, lim: lim,
+    pts: pts.map(function (q) { return q[0].toFixed(1) + ',' + q[1].toFixed(1); }).join(' '),
+    oy: oy, by: by, Z: Z, s: s, rlen: rlen, rTop: rTop, ct: ct, kt: kt, marcas: marcas, textoTecho: textoTecho, yTexto: yTexto,
+    col: COLOR_ACEITE[d.tipo] || COLOR_ACEITE.Oliva, nombre: d.tipo + ' ' + d.numero, cmA: cmA };
+}
+function svgTanque(g) {
+  var u = g.uid, fs = g.fs, h = [], i;
+  h.push('<svg viewBox="0 0 420 ' + g.VH + '" role="img" aria-label="' + g.nombre + ', nivel ' + fmtD(g.cmA, 1) + ' cm">');
+  h.push('<defs>' +
+    '<linearGradient id="ac' + u + '" x1="0" x2="1"><stop offset="0" stop-color="#7c858d"/><stop offset=".3" stop-color="#eef1f3"/><stop offset=".55" stop-color="#b9c1c8"/><stop offset="1" stop-color="#68717a"/></linearGradient>' +
+    '<linearGradient id="in' + u + '" x1="0" x2="1"><stop offset="0" stop-color="#2d3237"/><stop offset=".5" stop-color="#4b525a"/><stop offset="1" stop-color="#2a2f34"/></linearGradient>' +
+    '<linearGradient id="ol' + u + '" x1="0" x2="1"><stop offset="0" stop-color="' + g.col[0] + '"/><stop offset=".45" stop-color="' + g.col[1] + '"/><stop offset="1" stop-color="' + g.col[0] + '"/></linearGradient>' +
+    '<linearGradient id="re' + u + '" x1="0" x2="1"><stop offset="0" stop-color="#f6d75e"/><stop offset="1" stop-color="#e2b42c"/></linearGradient>' +
+    '<pattern id="ra' + u + '" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="9" stroke="#fff" stroke-width="3.5" stroke-opacity=".6"/></pattern>' +
+    '<pattern id="te' + u + '" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)"><line x1="0" y1="0" x2="0" y2="8" stroke="#9aa3ab" stroke-width="2" stroke-opacity=".5"/></pattern>' +
+    '<clipPath id="cp' + u + '"><polygon points="' + g.pts + '"/></clipPath></defs>');
+  h.push('<ellipse cx="202" cy="' + g.FL + '" rx="' + (g.R + 30) + '" ry="7" fill="#000" opacity=".12"/>');
+  h.push('<line x1="6" x2="414" y1="' + g.FL + '" y2="' + g.FL + '" stroke="#E3E5E8" stroke-width="2"/>');
+  if (g.cono) {
+    h.push('<rect x="' + (g.CX - g.R + 8) + '" y="' + (g.Y2 - 30) + '" width="8" height="' + (g.FL - g.Y2 + 30) + '" fill="#8f979e"/>');
+    h.push('<rect x="' + (g.CX + g.R - 16) + '" y="' + (g.Y2 - 30) + '" width="8" height="' + (g.FL - g.Y2 + 30) + '" fill="#7d858c"/>');
+    h.push('<rect x="198" y="' + g.AY + '" width="8" height="14" fill="#7c858d"/><rect x="191" y="' + (g.AY + 12) + '" width="22" height="9" rx="2" fill="#5e666d"/>');
+  } else {
+    h.push('<rect x="' + (g.CX - g.R - 6) + '" y="' + g.AY + '" width="' + (2 * g.R + 12) + '" height="10" rx="2" fill="#9aa2a9"/>');
+  }
+  h.push('<rect x="186" y="' + (g.TOP - 10) + '" width="32" height="12" rx="2" fill="url(#ac' + u + ')" stroke="#5e666d"/>');
+  h.push('<polygon points="' + g.pts + '" fill="url(#in' + u + ')"/>');
+  h.push('<g clip-path="url(#cp' + u + ')">');
+  if (g.techo) h.push('<rect x="0" y="0" width="420" height="' + g.Y1 + '" fill="url(#te' + u + ')"/>');
+  h.push('<rect x="0" y="' + g.oy + '" width="420" height="' + (g.AY - g.oy + 4) + '" fill="url(#ol' + u + ')"/>');
+  if (g.oy - g.by > 0.5) {
+    h.push('<rect x="0" y="' + g.by + '" width="420" height="' + (g.oy - g.by) + '" fill="url(#ol' + u + ')" opacity=".45"/>');
+    h.push('<rect x="0" y="' + g.by + '" width="420" height="' + (g.oy - g.by) + '" fill="url(#ra' + u + ')"/>');
+  }
+  h.push('<line x1="0" x2="420" y1="' + g.oy + '" y2="' + g.oy + '" stroke="#fff6c2" stroke-width="2" opacity=".8"/></g>');
+  h.push('<polygon points="' + g.pts + '" fill="none" stroke="url(#ac' + u + ')" stroke-width="7" stroke-linejoin="round"/>');
+  var xl = g.CX - g.R - 4, xr = g.CX + g.R + 4;
+  if (g.cono) {
+    h.push('<line x1="' + xl + '" x2="' + xr + '" y1="' + g.Y1 + '" y2="' + g.Y1 + '" stroke="#5e666d" stroke-width="2"/>');
+    h.push('<line x1="' + xl + '" x2="' + xr + '" y1="' + g.Y2 + '" y2="' + g.Y2 + '" stroke="#c8102e" stroke-width="2.5" stroke-dasharray="6 4"/>');
+    h.push('<text x="202" y="' + (g.Y2 - 9) + '" text-anchor="middle" font-size="' + fs + '" font-weight="600" fill="#fff" opacity=".85">soldadura</text>');
+  } else {
+    h.push('<line x1="' + xl + '" x2="' + xr + '" y1="' + g.Y1 + '" y2="' + g.Y1 + '" stroke="#c8102e" stroke-width="2.5"' + (g.lim ? '' : ' stroke-dasharray="6 4"') + '/>');
+  }
+  for (i = 0; i < g.textoTecho.length; i++) {
+    h.push('<text x="202" y="' + (g.yTexto + i * fs * 1.25) + '" text-anchor="middle" font-size="' + fs + '" font-weight="600" fill="#d7dce0">' + g.textoTecho[i] + '</text>');
+  }
+  function tapado(y) { return g.marcas.some(function (m) { return Math.abs(y - (m.py + 15)) < fs * 1.2; }); }
+  /* Regla de kg (izquierda) */
+  h.push('<text x="81" y="' + (g.TOP - 22) + '" text-anchor="middle" font-size="' + fs + '" font-weight="700" fill="#5d646c">kg</text>');
+  h.push('<rect x="74" y="' + g.rTop + '" width="14" height="' + (g.AY - g.rTop) + '" rx="2" fill="#E9ECEF" stroke="#B9C1C8"/>');
+  g.kt.forEach(function (k) {
+    h.push('<line x1="74" x2="88" y1="' + k.y + '" y2="' + k.y + '" stroke="#5d646c" stroke-width="1.4"/>');
+    if (!tapado(k.y)) h.push('<text x="68" y="' + (k.y + fs * 0.35) + '" text-anchor="end" font-size="' + fs + '" font-weight="600" fill="#5d646c">' + k.txt + '</text>');
+  });
+  /* Regla de cm (derecha) */
+  h.push('<text x="329" y="' + (g.TOP - 22) + '" text-anchor="middle" font-size="' + fs + '" font-weight="700" fill="#8a6a10">cm</text>');
+  h.push('<rect x="318" y="' + g.rTop + '" width="22" height="' + (g.rlen * g.s) + '" rx="2" fill="url(#re' + u + ')" stroke="#a7841a"/>');
+  g.ct.forEach(function (c) {
+    h.push('<line x1="' + (c.et ? 310 : 326) + '" x2="340" y1="' + c.y + '" y2="' + c.y + '" stroke="#3b3110" stroke-width="' + (c.et ? 1.4 : 0.8) + '"/>');
+    if (c.txt && !tapado(c.y)) h.push('<text x="346" y="' + (c.y + fs * 0.35) + '" font-size="' + fs + '" font-weight="600" fill="#5d646c">' + c.txt + '</text>');
+  });
+  h.push('<text x="346" y="' + (g.Z + fs * 0.35) + '" font-size="' + fs + '" font-weight="700" fill="#c8102e">0</text>');
+  /* Marcas: ahora y quedará */
+  g.marcas.forEach(function (m) {
+    h.push('<line x1="88" x2="318" y1="' + m.y + '" y2="' + m.y + '" stroke="' + m.col + '" stroke-width="2"' + (m.dash ? ' stroke-dasharray="' + m.dash + '"' : '') + '/>');
+    h.push('<rect x="276" y="' + m.py + '" width="106" height="30" rx="15" fill="' + m.col + '"/>');
+    h.push('<text x="329" y="' + (m.py + 21) + '" text-anchor="middle" font-size="' + fs + '" font-weight="700" fill="#fff">' + m.cm + '</text>');
+    h.push('<rect x="0" y="' + m.py + '" width="112" height="30" rx="15" fill="' + m.col + '"/>');
+    h.push('<text x="56" y="' + (m.py + 21) + '" text-anchor="middle" font-size="' + fs + '" font-weight="700" fill="#fff">' + m.kg + '</text>');
+  });
+  h.push('</svg>');
+  return h.join('');
+}
+
+/* Dibujo reducido para Traspaso: sin regla de kg ni pastillas; cifras grandes */
+function geoCompacto(d, cmA, cmB, uid) {
+  var W = 270, VH = 400, fs = 24, R = 66, CX = 88, TOP = 22;
+  var cono = tieneCono(d), hc = cono ? d.alturaCono : 0, techo = cono ? hc : 0;
+  var off = cono && E.modo === 'fondo' ? hc : 0;
+  var lim = typeof d.alturaCilindro === 'number' && d.alturaCilindro > 0 ? d.alturaCilindro : 0;
+  var pA = cmA - off, pB = cmB === null ? pA : cmB - off;
+  var Ptop = lim || Math.max(100, Math.ceil(Math.max(pA, pB, 0) * 1.25 / 50) * 50);
+  var s = (VH - TOP - 40) / (techo + Ptop + hc);
+  var Y1 = TOP + techo * s, Y2 = Y1 + Ptop * s, AY = Y2 + hc * s, FL = AY + (cono ? 26 : 12);
+  var pts = techo ? [[CX, TOP]] : [[CX - R, Y1]];
+  pts.push([CX + R, Y1], [CX + R, Y2]); if (cono) pts.push([CX, AY]); pts.push([CX - R, Y2]); if (techo) pts.push([CX - R, Y1]);
+  function yP(p) { return Y2 - Math.max(-hc, Math.min(p, Ptop + techo)) * s; }
+  var yA = yP(pA), yB = yP(pB), oy = Math.max(yA, yB), by = Math.min(yA, yB);
+  if (pA <= -hc + 0.001 && pB <= -hc + 0.001) oy = AY + 4;
+  var Z = off ? AY : Y2, rlen = Ptop + off, rTop = Z - rlen * s;
+  var paso = [50, 100, 200, 250, 500].filter(function (x) { return x * s >= fs * 1.9; })[0] || 500, ct = [];
+  for (var c = 0; c <= rlen + 0.01; c += 10) {
+    var y = Z - c * s, et = Math.abs(c / paso - Math.round(c / paso)) < 1e-6;
+    if (et || 10 * s >= 3) ct.push({ y: y, et: et, txt: et && c > 0 ? String(c) : '' });
+  }
+  var marcas = [{ y: yA, col: '#c8102e', dash: '' }];
+  if (cmB !== null && Math.abs(cmB - cmA) > 0.05) marcas.push({ y: yB, col: '#17191c', dash: '7 5' });
+  return { uid: uid, W: W, VH: VH, fs: fs, R: R, CX: CX, TOP: TOP, Y1: Y1, Y2: Y2, AY: AY, FL: FL, cono: cono, techo: techo, lim: lim,
+    pts: pts.map(function (q) { return q[0].toFixed(1) + ',' + q[1].toFixed(1); }).join(' '),
+    oy: oy, by: by, Z: Z, s: s, rlen: rlen, rTop: rTop, ct: ct, marcas: marcas,
+    col: COLOR_ACEITE[d.tipo] || COLOR_ACEITE.Oliva, nombre: d.tipo + ' ' + d.numero, cmA: cmA };
+}
+function svgCompacto(g) {
+  var u = g.uid, fs = g.fs, h = [], RX = 176;
+  h.push('<svg viewBox="0 0 ' + g.W + ' ' + g.VH + '" role="img" aria-label="' + g.nombre + ', nivel ' + fmtD(g.cmA, 1) + ' cm">');
+  h.push('<defs>' +
+    '<linearGradient id="ac' + u + '" x1="0" x2="1"><stop offset="0" stop-color="#7c858d"/><stop offset=".3" stop-color="#eef1f3"/><stop offset=".55" stop-color="#b9c1c8"/><stop offset="1" stop-color="#68717a"/></linearGradient>' +
+    '<linearGradient id="in' + u + '" x1="0" x2="1"><stop offset="0" stop-color="#2d3237"/><stop offset=".5" stop-color="#4b525a"/><stop offset="1" stop-color="#2a2f34"/></linearGradient>' +
+    '<linearGradient id="ol' + u + '" x1="0" x2="1"><stop offset="0" stop-color="' + g.col[0] + '"/><stop offset=".45" stop-color="' + g.col[1] + '"/><stop offset="1" stop-color="' + g.col[0] + '"/></linearGradient>' +
+    '<linearGradient id="re' + u + '" x1="0" x2="1"><stop offset="0" stop-color="#f6d75e"/><stop offset="1" stop-color="#e2b42c"/></linearGradient>' +
+    '<pattern id="ra' + u + '" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="9" stroke="#fff" stroke-width="3.5" stroke-opacity=".6"/></pattern>' +
+    '<pattern id="te' + u + '" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)"><line x1="0" y1="0" x2="0" y2="8" stroke="#9aa3ab" stroke-width="2" stroke-opacity=".5"/></pattern>' +
+    '<clipPath id="cp' + u + '"><polygon points="' + g.pts + '"/></clipPath></defs>');
+  h.push('<line x1="2" x2="' + (g.W - 2) + '" y1="' + g.FL + '" y2="' + g.FL + '" stroke="#E3E5E8" stroke-width="2"/>');
+  if (g.cono) {
+    h.push('<rect x="' + (g.CX - g.R + 6) + '" y="' + (g.Y2 - 20) + '" width="7" height="' + (g.FL - g.Y2 + 20) + '" fill="#8f979e"/>');
+    h.push('<rect x="' + (g.CX + g.R - 13) + '" y="' + (g.Y2 - 20) + '" width="7" height="' + (g.FL - g.Y2 + 20) + '" fill="#7d858c"/>');
+  } else {
+    h.push('<rect x="' + (g.CX - g.R - 5) + '" y="' + g.AY + '" width="' + (2 * g.R + 10) + '" height="8" rx="2" fill="#9aa2a9"/>');
+  }
+  h.push('<polygon points="' + g.pts + '" fill="url(#in' + u + ')"/>');
+  h.push('<g clip-path="url(#cp' + u + ')">');
+  if (g.techo) h.push('<rect x="0" y="0" width="' + g.W + '" height="' + g.Y1 + '" fill="url(#te' + u + ')"/>');
+  h.push('<rect x="0" y="' + g.oy + '" width="' + g.W + '" height="' + (g.AY - g.oy + 4) + '" fill="url(#ol' + u + ')"/>');
+  if (g.oy - g.by > 0.5) {
+    h.push('<rect x="0" y="' + g.by + '" width="' + g.W + '" height="' + (g.oy - g.by) + '" fill="url(#ol' + u + ')" opacity=".45"/>');
+    h.push('<rect x="0" y="' + g.by + '" width="' + g.W + '" height="' + (g.oy - g.by) + '" fill="url(#ra' + u + ')"/>');
+  }
+  h.push('</g>');
+  h.push('<polygon points="' + g.pts + '" fill="none" stroke="url(#ac' + u + ')" stroke-width="6" stroke-linejoin="round"/>');
+  var xl = g.CX - g.R - 3, xr = g.CX + g.R + 3;
+  if (g.cono) h.push('<line x1="' + xl + '" x2="' + xr + '" y1="' + g.Y2 + '" y2="' + g.Y2 + '" stroke="#c8102e" stroke-width="2.5" stroke-dasharray="6 4"/>');
+  else h.push('<line x1="' + xl + '" x2="' + xr + '" y1="' + g.Y1 + '" y2="' + g.Y1 + '" stroke="#c8102e" stroke-width="2.5"' + (g.lim ? '' : ' stroke-dasharray="6 4"') + '/>');
+  h.push('<rect x="' + RX + '" y="' + g.rTop + '" width="18" height="' + (g.rlen * g.s) + '" rx="2" fill="url(#re' + u + ')" stroke="#a7841a"/>');
+  g.ct.forEach(function (c) {
+    h.push('<line x1="' + (c.et ? RX - 6 : RX + 9) + '" x2="' + (RX + 18) + '" y1="' + c.y + '" y2="' + c.y + '" stroke="#3b3110" stroke-width="' + (c.et ? 1.6 : 0.8) + '"/>');
+    if (c.txt) h.push('<text x="' + (RX + 24) + '" y="' + (c.y + fs * 0.35) + '" font-size="' + fs + '" font-weight="600" fill="#5d646c">' + c.txt + '</text>');
+  });
+  h.push('<text x="' + (RX + 24) + '" y="' + (g.Z + fs * 0.35) + '" font-size="' + fs + '" font-weight="700" fill="#c8102e">0</text>');
+  g.marcas.forEach(function (m) {
+    h.push('<line x1="' + (g.CX - g.R) + '" x2="' + (RX + 18) + '" y1="' + m.y + '" y2="' + m.y + '" stroke="' + m.col + '" stroke-width="3.5"' + (m.dash ? ' stroke-dasharray="' + m.dash + '"' : '') + '/>');
+  });
+  h.push('</svg>');
+  return h.join('');
+}
+/* Arrastrar sobre la regla amarilla (franja derecha del dibujo) */
+['dCalc', 'dCam', 'dO', 'dD'].forEach(function (id) {
+  var c = $(id), activo = false;
+  function mover(e) {
+    var svg = c.querySelector('svg'), g = c._g; if (!svg || !g || !c._cb) return;
+    var r = svg.getBoundingClientRect();
+    var y = (e.clientY - r.top) * g.VH / r.height;  /* VH = alto del viewBox */
+    var cm = Math.max(0, Math.min(g.rlen, (g.Z - y) / g.s));
+    c._cb(Math.round(cm * 2) / 2);
+  }
+  c.addEventListener('pointerdown', function (e) {
+    if (!e.target.classList || !e.target.classList.contains('arrastre')) return;
+    activo = true;
+    try { c.setPointerCapture(e.pointerId); } catch (x) {}
+    e.preventDefault(); mover(e);
+  });
+  c.addEventListener('pointermove', function (e) { if (activo) mover(e); });
+  ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function (n) { c.addEventListener(n, function () { activo = false; }); });
+});
+
+/* ---------- Inicio ---------- */
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
+}
+(function () {
+  var p = pinGuardado();
+  if (p) { $('vAcceso').classList.add('oculto'); entrar(p, true); }
+})();
+</script>
+</body>
+</html>
