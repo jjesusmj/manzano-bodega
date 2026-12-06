@@ -162,9 +162,48 @@
   .fila-kg .campo-peq{flex:1;min-width:0}
   .campo-peq .campo input{width:100%}
   .fila-kg .btn{width:auto;padding:0 16px;min-height:56px}
-  .tr-col{border-top:1px solid var(--borde);margin-top:14px;padding-top:12px}
-  .tr-col h3{margin:0;font-size:17px}
-  .tr-res{margin:8px 0 0;font-size:16px;font-weight:700;text-align:center}
+  .tr-par{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:14px}
+  .tr-par h3{margin:0;font-size:15px;text-align:center}
+  .tr-res{margin:4px 0 0;font-size:14px;font-weight:700;text-align:center;line-height:1.35;font-variant-numeric:tabular-nums}
+  .rejilla button:disabled{opacity:.25}
+  .btn-borrar{min-height:36px;padding:0 14px;border-radius:18px;border:1.5px solid var(--borde);color:var(--gris);font-size:14px;font-weight:600;background:#fff;flex:none}
+  .btn-borrar:active{border-color:var(--rojo);color:var(--rojo)}
+  .cabecera-calc{align-items:center}
+  .constantes{display:block;color:var(--gris);font-size:12px;margin:-4px 0 10px}
+  .cifra-original{margin:8px 0 0;font-size:13px;color:var(--gris)}
+  .movimiento{margin:10px 0 0;font-size:15px;font-weight:700;text-align:center;font-variant-numeric:tabular-nums}
+  .diferencia{margin:6px 0 0;text-align:center;font-size:15px;font-weight:700;font-variant-numeric:tabular-nums}
+
+  /* Móvil: letra algo más pequeña para que todo encaje (botones siguen ≥44 px) */
+  @media (max-width:520px){
+    main{padding:10px 10px 6px}
+    .tarjeta{padding:12px;margin-bottom:10px}
+    header{padding-top:calc(8px + env(safe-area-inset-top));padding-bottom:8px;gap:10px}
+    header img{width:36px;height:36px}
+    header .titulo b{font-size:16px}
+    header .titulo span{font-size:12px}
+    .pestanas button{font-size:15px}
+    .segmentos button{font-size:14px}
+    .segmentos.grande button{min-height:44px;font-size:16px}
+    .rejilla{gap:6px}
+    .rejilla button{min-height:44px;font-size:16px}
+    .cabecera-calc{margin-bottom:8px}
+    .cabecera-calc h2{font-size:17px}
+    .campo{margin:10px 0}
+    .campo input{font-size:26px;padding:9px 12px}
+    .campo .unidad{font-size:17px}
+    .campo-peq .campo input{font-size:20px;padding:8px}
+    .campo-peq .campo .unidad{font-size:14px;padding:0 8px}
+    .resultado{padding:9px 10px}
+    .resultado b{font-size:clamp(17px,5.2vw,22px)}
+    .aviso{font-size:13px}
+    .veredicto{font-size:13.5px;padding:10px 12px;margin-top:10px}
+    .veredicto b{font-size:19px}
+    .sel-dep{font-size:15px;padding:9px 8px}
+    .fila-kg .btn{min-height:48px;font-size:15px;padding:0 12px}
+    .pie-dibujo{font-size:12px}
+    .tarjeta{scroll-margin-top:116px}
+  }
 
   /* Ordenador */
   @media (min-width:760px){
@@ -172,7 +211,7 @@
     #vCalc{max-width:940px}
     .con-dibujo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:start}
     .con-dibujo .dibujo{margin-top:0}
-    .tr-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px}
+    .tr-par{max-width:620px;margin-left:auto;margin-right:auto}
   }
 </style>
 </head>
@@ -226,8 +265,9 @@
      <div>
       <div class="cabecera-calc">
         <h2 id="hDep">Elige un depósito</h2>
-        <small id="hConst"></small>
+        <button class="btn-borrar" id="bBorrarCalc" type="button">Borrar</button>
       </div>
+      <small class="constantes" id="hConst"></small>
       <div class="segmentos oculto" id="sModo" role="group" aria-label="Desde dónde se mide" style="margin-bottom:8px">
         <button data-m="cilindro" aria-pressed="true">Desde el cilindro</button>
         <button data-m="fondo" aria-pressed="false">Desde el fondo</button>
@@ -238,7 +278,7 @@
         <button data-u="litros" aria-pressed="false">litros</button>
       </div>
       <label class="campo">
-        <input id="iValor" type="text" inputmode="decimal" placeholder="0" aria-label="Valor" disabled>
+        <input id="iValor" type="text" inputmode="decimal" aria-label="Valor" disabled>
         <span class="unidad" id="uValor">cm</span>
       </label>
       <div class="resultados" id="resultados">
@@ -256,64 +296,67 @@
     <!-- CAMIÓN -->
     <div class="tarjeta con-dibujo oculto" id="tCam">
      <div>
-      <div class="cabecera-calc"><h2 id="hCam">Elige un depósito</h2></div>
+      <div class="cabecera-calc"><h2 id="hCam">Elige un depósito</h2><button class="btn-borrar" id="bBorrarCam" type="button">Borrar</button></div>
       <div class="segmentos oculto" id="sModoCam" role="group" aria-label="Desde dónde se mide">
         <button data-m="cilindro" aria-pressed="true">Desde el cilindro</button>
         <button data-m="fondo" aria-pressed="false">Desde el fondo</button>
       </div>
       <div class="dos-campos">
         <label class="campo-peq">Nivel ahora
-          <span class="campo"><input id="iCamCm" type="text" inputmode="decimal" placeholder="0" disabled><span class="unidad">cm</span></span>
+          <span class="campo"><input id="iCamCm" type="text" inputmode="decimal" disabled><span class="unidad">cm</span></span>
         </label>
         <label class="campo-peq">Kilos del camión
-          <span class="campo"><input id="iCamKg" type="text" inputmode="decimal" placeholder="0" disabled><span class="unidad">kg</span></span>
+          <span class="campo"><input id="iCamKg" type="text" inputmode="decimal" disabled><span class="unidad">kg</span></span>
         </label>
       </div>
+      <p class="cifra-original oculto" id="origCam"></p>
       <div class="veredicto oculto" id="vCam"></div>
      </div>
      <div>
       <div class="dibujo" id="dCam"></div>
-      <p class="pie-dibujo oculto" id="pCam">Liso: lo que hay ahora. Rayado: lo que entra. Arrastra sobre la regla amarilla para mover el nivel.</p>
+      <p class="diferencia oculto" id="difCam"></p>
+      <p class="pie-dibujo oculto" id="pCam">Arrastra sobre la regla amarilla: junto a la línea roja mueves el nivel de ahora; en el resto, la línea de quedará y los kilos del camión.</p>
      </div>
     </div>
 
     <!-- TRASPASO -->
-    <div class="tarjeta oculto" id="tTr">
-      <div class="cabecera-calc"><h2>Traspaso entre depósitos</h2></div>
-      <div class="dos-campos" style="margin-top:0">
-        <label class="campo-peq">Sale de<select class="sel-dep" id="selO" aria-label="Depósito de origen"></select></label>
-        <label class="campo-peq">Entra en<select class="sel-dep" id="selD" aria-label="Depósito de destino"></select></label>
-      </div>
-      <div class="segmentos oculto" id="sModoTr" role="group" aria-label="Desde dónde se mide" style="margin-top:10px">
-        <button data-m="cilindro" aria-pressed="true">Desde el cilindro</button>
-        <button data-m="fondo" aria-pressed="false">Desde el fondo</button>
-      </div>
-      <div class="fila-kg">
-        <label class="campo-peq">Kilos a pasar
-          <span class="campo"><input id="iTrKg" type="text" inputmode="decimal" placeholder="0"><span class="unidad">kg</span></span>
-        </label>
-        <button class="btn btn-borde" id="bMax">Máximo</button>
-      </div>
-      <div class="veredicto oculto" id="vTr"></div>
-      <div class="tr-grid">
-        <div class="tr-col">
-          <h3 id="hO">Origen</h3>
-          <label class="campo-peq" style="margin-top:8px">Nivel ahora
-            <span class="campo"><input id="iTrCmO" type="text" inputmode="decimal" placeholder="0"><span class="unidad">cm</span></span>
-          </label>
-          <div class="dibujo" id="dO"></div>
-          <p class="tr-res" id="resO"></p>
+    <div class="oculto" id="tTr">
+      <div class="tarjeta">
+        <div class="cabecera-calc"><h2>Traspaso</h2><button class="btn-borrar" id="bBorrarTr" type="button">Borrar</button></div>
+        <div class="dos-campos" style="margin-top:0">
+          <div>
+            <label class="campo-peq">Sale de<select class="sel-dep" id="selO" aria-label="Depósito de origen"></select></label>
+            <label class="campo-peq" style="margin-top:8px">Nivel ahora
+              <span class="campo"><input id="iTrCmO" type="text" inputmode="decimal"><span class="unidad">cm</span></span>
+            </label>
+          </div>
+          <div>
+            <label class="campo-peq">Entra en<select class="sel-dep" id="selD" aria-label="Depósito de destino"></select></label>
+            <label class="campo-peq" style="margin-top:8px">Nivel ahora
+              <span class="campo"><input id="iTrCmD" type="text" inputmode="decimal"><span class="unidad">cm</span></span>
+            </label>
+          </div>
         </div>
-        <div class="tr-col">
-          <h3 id="hD">Destino</h3>
-          <label class="campo-peq" style="margin-top:8px">Nivel ahora
-            <span class="campo"><input id="iTrCmD" type="text" inputmode="decimal" placeholder="0"><span class="unidad">cm</span></span>
-          </label>
-          <div class="dibujo" id="dD"></div>
-          <p class="tr-res" id="resD"></p>
+        <div class="segmentos oculto" id="sModoTr" role="group" aria-label="Desde dónde se mide" style="margin-top:10px">
+          <button data-m="cilindro" aria-pressed="true">Desde el cilindro</button>
+          <button data-m="fondo" aria-pressed="false">Desde el fondo</button>
         </div>
       </div>
-      <p class="pie-dibujo">Arrastra sobre la regla amarilla de cada depósito para mover su nivel.</p>
+      <div class="tarjeta" id="tTrRes">
+        <div class="fila-kg" style="margin-top:0">
+          <label class="campo-peq">Kilos a pasar
+            <span class="campo"><input id="iTrKg" type="text" inputmode="decimal"><span class="unidad">kg</span></span>
+          </label>
+          <button class="btn btn-borde" id="bMax">Máximo</button>
+        </div>
+        <p class="movimiento oculto" id="movTr"></p>
+        <div class="veredicto oculto" id="vTr"></div>
+        <div class="tr-par">
+          <div><h3 id="hO">Sale</h3><div class="dibujo" id="dO"></div><p class="tr-res" id="resO"></p></div>
+          <div><h3 id="hD">Entra</h3><div class="dibujo" id="dD"></div><p class="tr-res" id="resD"></p></div>
+        </div>
+        <p class="pie-dibujo">Izquierda kg · derecha cm · dentro litros. Arrastra sobre la regla amarilla: junto a la línea roja mueves el nivel de ahora; en el resto, la línea de quedará y los kilos a pasar.</p>
+      </div>
     </div>
   </main>
 
@@ -625,9 +668,9 @@ function pintarCalc() {
     return;
   }
   var rho = densidadDe(d, E.densidad);
-  $('hConst').innerHTML = fmtConst(kDe(d)) + ' kg/cm<br>' +
+  $('hConst').innerHTML = fmtConst(kDe(d)) + ' kg/cm · ' +
     (tieneCono(d) ? 'cono ' + fmtConst(d.alturaCono) + ' cm' : 'desnivel ' + fmtConst(d.desnivel || 0) + ' kg') +
-    (rho !== E.densidad ? '<br>densidad ' + fmtConst(rho) : '');
+    (rho !== E.densidad ? ' · densidad ' + fmtConst(rho) : '');
   inp.disabled = false;
   recalcular();
 }
@@ -834,6 +877,8 @@ function pintarCam() {
   calcCam();
 }
 function calcCam() {
+  $('difCam').classList.add('oculto');
+  pintarOriginal();
   var d = E.dep; if (!d || !configurado(d)) return;
   var tCm = $('iCamCm').value, tKg = $('iCamKg').value;
   var cm0 = tCm.trim() === '' ? null : leerNumero(tCm, false);
@@ -847,19 +892,41 @@ function calcCam() {
     dibujar('dCam', 'pCam', d, 0, null, alArrastrarCam);
     return;
   }
+  var Lc = limiteCm(d);
+  if (Lc !== null && cm0 > Lc + 1e-9) {
+    veredicto('vCam', 'no', 'Nivel imposible', 'Ese nivel pasa de la altura del depósito (' + fmtD(Lc, Lc % 1 ? 2 : 0) + ' cm). Revisa el número.');
+    dibujar('dCam', 'pCam', d, Lc, null, alArrastrarCam);
+    return;
+  }
   var kg0 = kgEn(d, cm0);
   if (!kgMas) {
     var L = limiteCm(d);
     veredicto('vCam', 'na', 'Hay ' + fmt(kg0) + ' kg',
       L === null ? 'Escribe los kilos del camión.' : 'Caben ' + fmt(Math.max(0, kgEn(d, L) - kg0)) + ' kg más hasta los ' + fmtD(L, L % 1 ? 2 : 0) + ' cm. Escribe los kilos del camión.');
-    dibujar('dCam', 'pCam', d, cm0, null, alArrastrarCam);
+    dibujar('dCam', 'pCam', d, cm0, null, alArrastrarCam, alArrastrarCamB);
     return;
   }
   var r = entra(d, cm0, kgMas);
   veredicto('vCam', r.clase, r.titulo, r.texto);
-  dibujar('dCam', 'pCam', d, cm0, r.cm1, alArrastrarCam);
+  var g = dibujar('dCam', 'pCam', d, cm0, r.cm1, alArrastrarCam, alArrastrarCamB);
+  if (g.dif) { $('difCam').textContent = 'Diferencia: ' + g.dif.cm + ' · ' + g.dif.kg + ' · ' + g.dif.l; $('difCam').classList.remove('oculto'); }
 }
 function alArrastrarCam(cm) { $('iCamCm').value = txtNum(cm); calcCam(); }
+/* Arrastrar la línea de quedará cambia los kilos del camión (saltos de 50 kg) */
+function alArrastrarCamB(cm) {
+  var d = E.dep, cm0 = leerNumero($('iCamCm').value, false); if (!d || cm0 === null) return;
+  var L = limiteCm(d); if (L !== null) cm = Math.min(cm, L);
+  var kg = Math.max(0, Math.round((kgEn(d, cm) - kgEn(d, cm0)) / 50) * 50);
+  $('iCamKg').value = txtNum(kg); calcCam();
+}
+E.camOriginal = null;
+$('iCamKg').addEventListener('input', function () { E.camOriginal = leerNumero(this.value, false); });
+function pintarOriginal() {
+  var v = leerNumero($('iCamKg').value, false), o = E.camOriginal;
+  var ver = o !== null && o > 0 && v !== null && Math.abs(v - o) > 0.001;
+  $('origCam').classList.toggle('oculto', !ver);
+  if (ver) $('origCam').textContent = 'Cifra escrita del camión: ' + fmtD(o, 0) + ' kg';
+}
 ['iCamCm', 'iCamKg'].forEach(function (id) {
   $(id).addEventListener('input', calcCam);
   $(id).addEventListener('focus', function () {
@@ -884,23 +951,31 @@ function opcionesTr(sel, valor) {
 function pintarTr() {
   var lista = E.depositos.filter(configurado);
   if (!E.trO || !depPorClave(E.trO)) E.trO = E.dep && configurado(E.dep) ? claveDep(E.dep) : (lista[0] ? claveDep(lista[0]) : null);
-  if (!E.trD || !depPorClave(E.trD)) {
-    var otro = lista.filter(function (d) { return claveDep(d) !== E.trO && d.tipo === (depPorClave(E.trO) || {}).tipo; })[0] || lista[1];
+  if (!E.trD || !depPorClave(E.trD) || E.trD === E.trO) {
+    var tO = (depPorClave(E.trO) || {}).tipo;
+    var otro = lista.filter(function (d) { return claveDep(d) !== E.trO && d.tipo === tO; })[0] ||
+      lista.filter(function (d) { return claveDep(d) !== E.trO; })[0];
     E.trD = otro ? claveDep(otro) : null;
   }
   opcionesTr($('selO'), E.trO); opcionesTr($('selD'), E.trD);
   var O = depPorClave(E.trO), D = depPorClave(E.trD);
   $('sModoTr').classList.toggle('oculto', !((O && tieneCono(O)) || (D && tieneCono(D))));
-  if (O && document.activeElement !== $('iTrCmO')) $('iTrCmO').value = txtNum(cmDe(O));
-  if (D && document.activeElement !== $('iTrCmD')) $('iTrCmD').value = txtNum(cmDe(D));
+  if (document.activeElement !== $('iTrCmO')) $('iTrCmO').value = O ? txtNum(cmDe(O)) : '';
+  if (document.activeElement !== $('iTrCmD')) $('iTrCmD').value = D ? txtNum(cmDe(D)) : '';
   calcTr();
 }
 function calcTr() {
+  $('movTr').classList.add('oculto');
   var O = depPorClave(E.trO), D = depPorClave(E.trD);
-  $('hO').textContent = O ? 'Sale de ' + O.tipo + ' ' + O.numero : 'Origen';
-  $('hD').textContent = D ? 'Entra en ' + D.tipo + ' ' + D.numero : 'Destino';
-  $('resO').textContent = ''; $('resD').textContent = '';
-  if (!O || !D) { veredicto('vTr', 'na', 'Faltan depósitos', 'Hacen falta dos depósitos con su constante Kg/cm.'); limpiarDibujo('dO'); limpiarDibujo('dD'); return; }
+  $('hO').textContent = O ? 'Sale · ' + O.tipo + ' ' + O.numero : 'Sale';
+  $('hD').textContent = D ? 'Entra · ' + D.tipo + ' ' + D.numero : 'Entra';
+  $('resO').innerHTML = ''; $('resD').innerHTML = '';
+  if (!O || !D) {
+    veredicto('vTr', 'na', 'Faltan depósitos', 'Hacen falta dos depósitos con su constante Kg/cm.');
+    if (O) dibujar('dO', null, O, cmDe(O) || 0, null, alArrastrarO); else limpiarDibujo('dO');
+    if (D) dibujar('dD', null, D, cmDe(D) || 0, null, alArrastrarD); else limpiarDibujo('dD');
+    return;
+  }
   function leer(id) { var t = $(id).value; return t.trim() === '' ? null : leerNumero(t, false); }
   var cmO = leer('iTrCmO'), cmD = leer('iTrCmD'), tKg = $('iTrKg').value;
   var m = tKg.trim() === '' ? 0 : leerNumero(tKg, false);
@@ -909,46 +984,88 @@ function calcTr() {
   if (m === null || ($('iTrCmO').value.trim() && cmO === null) || ($('iTrCmD').value.trim() && cmD === null)) {
     veredicto('vTr', 'na', 'Revisa los datos', 'Escribe solo números (usa coma para decimales).'); return;
   }
-  if (O === D) {
-    veredicto('vTr', 'na', 'Elige dos depósitos distintos', '');
-    dibujar('dO', null, O, cmO || 0, null, alArrastrarO); limpiarDibujo('dD'); return;
-  }
   if (cmO === null || cmD === null) {
     veredicto('vTr', 'na', 'Falta el nivel', 'Escribe los centímetros que ves ahora en los dos depósitos.');
     dibujar('dO', null, O, cmO || 0, null, alArrastrarO);
     dibujar('dD', null, D, cmD || 0, null, alArrastrarD);
     return;
   }
+  var LO = limiteCm(O), LD = limiteCm(D);
+  if ((LO !== null && cmO > LO + 1e-9) || (LD !== null && cmD > LD + 1e-9)) {
+    var malo = LO !== null && cmO > LO + 1e-9 ? O : D, Lm = malo === O ? LO : LD;
+    veredicto('vTr', 'no', 'Nivel imposible', 'El nivel de ' + malo.tipo + ' ' + malo.numero + ' pasa de su altura (' + fmtD(Lm, Lm % 1 ? 2 : 0) + ' cm). Revisa el número.');
+    dibujar('dO', null, O, LO !== null ? Math.min(cmO, LO) : cmO, null, alArrastrarO);
+    dibujar('dD', null, D, LD !== null ? Math.min(cmD, LD) : cmD, null, alArrastrarD);
+    return;
+  }
   var kgO = kgEn(O, cmO), falta = m > kgO + 1e-9, mm = Math.min(m, kgO);
-  var cmO1 = cmPara(O, kgO - mm), rD = entra(D, cmD, mm);
+  var cmO1 = cmPara(O, kgO - mm), rD = entra(D, cmD, mm), mueve = m > 0 && !falta;
   if (!m) {
+    dibujar('dO', null, O, cmO, null, alArrastrarO, alArrastrarOB);
+    dibujar('dD', null, D, cmD, null, alArrastrarD, alArrastrarDB);
     var h = rD.hueco;
     veredicto('vTr', 'na', 'Escribe los kilos a pasar',
       O.tipo + ' ' + O.numero + ' tiene ' + fmt(kgO) + ' kg.' + (h === null ? '' : ' En ' + D.tipo + ' ' + D.numero + ' caben ' + fmt(Math.max(0, h)) + ' kg más.'));
   } else if (falta) {
     veredicto('vTr', 'no', 'El origen no tiene tantos kilos', O.tipo + ' ' + O.numero + ' solo tiene ' + fmt(kgO) + ' kg.');
   } else {
-    veredicto('vTr', rD.clase, rD.clase === 'na' ? rD.titulo : rD.titulo, rD.texto);
+    veredicto('vTr', rD.clase, rD.titulo, rD.texto);
   }
-  if (m && !falta) {
-    $('resO').textContent = 'Baja de ' + fmt(cmO) + ' a ' + fmt(cmO1) + ' cm';
-    $('resD').textContent = 'Sube de ' + fmt(cmD) + ' a ' + fmt(rD.cm1) + ' cm';
-  }
-  dibujar('dO', null, O, cmO, m && !falta ? cmO1 : null, alArrastrarO);
-  dibujar('dD', null, D, cmD, m && !falta ? rD.cm1 : null, alArrastrarD);
+  var gO = dibujar('dO', null, O, cmO, mueve ? cmO1 : null, alArrastrarO, alArrastrarOB);
+  var gD = dibujar('dD', null, D, cmD, mueve ? rD.cm1 : null, alArrastrarD, alArrastrarDB);
+  if (mueve) { $('movTr').textContent = 'Sale baja ' + fmtD(cmO - cmO1, 1) + ' cm · Entra sube ' + fmtD(rD.cm1 - cmD, 1) + ' cm'; $('movTr').classList.remove('oculto'); }
+  function dif(g) { return g.dif ? g.dif.cm + '<br>' + g.dif.kg + '<br>' + g.dif.l : ''; }
+  $('resO').innerHTML = dif(gO); $('resD').innerHTML = dif(gD);
 }
 function alArrastrarO(cm) { $('iTrCmO').value = txtNum(cm); calcTr(); }
 function alArrastrarD(cm) { $('iTrCmD').value = txtNum(cm); calcTr(); }
-$('selO').addEventListener('change', function () { E.trO = this.value; pintarTr(); });
-$('selD').addEventListener('change', function () { E.trD = this.value; pintarTr(); });
+/* Arrastrar la línea de quedará de un depósito rellena los kilos a pasar (saltos de 50 kg) */
+function alArrastrarOB(cm) {
+  var O = depPorClave(E.trO), cmO = leerNumero($('iTrCmO').value, false); if (!O || cmO === null) return;
+  var kgO = kgEn(O, cmO), m = Math.max(0, Math.min(kgO, kgO - kgEn(O, Math.min(cm, cmO))));
+  $('iTrKg').value = txtNum(Math.round(m / 50) * 50); calcTr();
+}
+function alArrastrarDB(cm) {
+  var D = depPorClave(E.trD), cmD = leerNumero($('iTrCmD').value, false); if (!D || cmD === null) return;
+  var L = limiteCm(D); if (L !== null) cm = Math.min(cm, L);
+  var m = Math.max(0, kgEn(D, Math.max(cm, cmD)) - kgEn(D, cmD));
+  $('iTrKg').value = txtNum(Math.round(m / 50) * 50); calcTr();
+}
+$('selO').addEventListener('change', function () {
+  E.trO = this.value;
+  if (E.trO === E.trD) E.trD = null;
+  pintarTr();
+});
+$('selD').addEventListener('change', function () {
+  if (this.value === E.trO) { aviso('Elige un depósito distinto al de salida.'); this.value = E.trD; return; }
+  E.trD = this.value; pintarTr();
+});
 ['iTrCmO', 'iTrCmD', 'iTrKg'].forEach(function (id) { $(id).addEventListener('input', calcTr); });
+$('iTrKg').addEventListener('focus', function () {
+  setTimeout(function () { $('tTrRes').scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 250);
+});
 $('bMax').addEventListener('click', function () {
   var O = depPorClave(E.trO), D = depPorClave(E.trD);
   var cmO = leerNumero($('iTrCmO').value, false), cmD = leerNumero($('iTrCmD').value, false);
-  if (!O || !D || O === D || cmO === null || cmD === null) { aviso('Escribe antes el nivel de los dos depósitos.'); return; }
+  if (!O || !D || cmO === null || cmD === null) { aviso('Elige los dos depósitos y escribe su nivel.'); return; }
   var kgO = kgEn(O, cmO), h = entra(D, cmD, 0).hueco;
   $('iTrKg').value = txtNum(h === null ? kgO : Math.max(0, Math.min(kgO, h)));
   calcTr();
+});
+
+/* ---------- Borrar: solo la pestaña actual ---------- */
+$('bBorrarCalc').addEventListener('click', function () {
+  if (E.dep) delete E.cms[claveDep(E.dep)];
+  $('iValor').value = ''; recalcular();
+});
+$('bBorrarCam').addEventListener('click', function () {
+  if (E.dep) delete E.cms[claveDep(E.dep)];
+  E.camOriginal = null;
+  $('iCamCm').value = ''; $('iCamKg').value = ''; pintarCam();
+});
+$('bBorrarTr').addEventListener('click', function () {
+  [E.trO, E.trD].forEach(function (k) { if (k) delete E.cms[k]; });
+  $('iTrCmO').value = ''; $('iTrCmD').value = ''; $('iTrKg').value = ''; calcTr();
 });
 
 /* ---------- Calculadora: dibujo ---------- */
@@ -960,15 +1077,55 @@ function alArrastrarCalc(cm) {
 }
 
 /* ---------- Depósito dibujado (regla doble cm / kg) ---------- */
+/* Paso 1-2-2,5-5 x 10^n para que una regla no tenga más de 'n' cifras */
+function pasoBonito(rango, n, minimo) {
+  var base = Math.max(rango / n, minimo || 0, 1e-9), e = Math.pow(10, Math.floor(Math.log(base) / Math.LN10));
+  var opciones = [1, 2, 2.5, 5, 10];
+  for (var i = 0; i < opciones.length; i++) if (opciones[i] * e >= base - 1e-9) return opciones[i] * e;
+  return 10 * e;
+}
+function marcasCm(rlen, Z, s, minPx) {
+  var paso = Math.max(10, pasoBonito(rlen, 8, minPx / s)), menor = paso / 5 * s >= 5 ? paso / 5 : paso, ct = [];
+  if (menor < 10) menor = 10;
+  for (var c = 0; c <= rlen + 0.01 && ct.length < 200; c += menor) {
+    var et = Math.abs(c / paso - Math.round(c / paso)) < 1e-6;
+    ct.push({ y: Z - c * s, et: et, txt: et && c > 0 ? corto(c, 0) : '' });
+  }
+  return ct;
+}
+function marcasKg(d, kgMin, kgTope, n, yDeKg, rTop) {
+  var kPaso = Math.max(100, pasoBonito(kgTope - kgMin, n)), kt = [];
+  for (var kg = Math.ceil(kgMin / kPaso) * kPaso; kg <= kgTope + 0.01 && kt.length <= n + 1; kg += kPaso) {
+    var yk = yDeKg(kg); if (yk < rTop - 1) break;
+    kt.push({ y: yk, txt: corto(kg, 0) });
+  }
+  return kt;
+}
+/* Cifra corta para que quepa en reglas y pastillas: 73,1M · 125k */
+function corto(n, dec) {
+  var a = Math.abs(n);
+  if (a >= 1e6) return fmtD(n / 1e6, 1) + 'M';
+  if (a >= 1e5) return fmtD(n / 1e3, 0) + 'k';
+  return fmtD(n, dec);
+}
+/* Diferencia entre ahora y quedará */
+function diferencia(d, cmA, cmB) {
+  if (cmB === null || Math.abs(cmB - cmA) <= 0.05) return null;
+  var rho = densidadDe(d, E.densidad), kA = kgEn(d, cmA), kB = kgEn(d, cmB), sg = function (x) { return x >= 0 ? '+' : '−'; };
+  return { cm: sg(cmB - cmA) + fmtD(Math.abs(cmB - cmA), 1) + ' cm', kg: sg(kB - kA) + fmtD(Math.abs(kB - kA), 0) + ' kg',
+    l: sg(kB - kA) + fmtD(Math.abs(kB - kA) / rho, 0) + ' L' };
+}
 var COLOR_ACEITE = { Oliva: ['#7d8a12', '#d4b81c'], Semillas: ['#c99a10', '#f3d34a'] };
 function limpiarDibujo(id, pie) { $(id).innerHTML = ''; $(id)._g = null; if (pie) $(pie).classList.add('oculto'); }
-function dibujar(id, pie, d, cmA, cmB, alArrastrar) {
-  var alto = id === 'dCalc' ? 560 : id === 'dCam' ? 600 : 500;
-  var g = geoTanque(d, cmA, cmB, alto, id);
-  var c = $(id);
-  c.innerHTML = svgTanque(g) + '<div class="arrastre" aria-hidden="true"></div>';
-  c._g = g; c._cb = alArrastrar;
+/* alArrastrar: mueve el nivel de ahora · alArrastrarB: mueve la línea de quedará (si se puede) */
+function dibujar(id, pie, d, cmA, cmB, alArrastrar, alArrastrarB) {
+  var compacto = id === 'dO' || id === 'dD', c = $(id);
+  var fijo = c._arrastrando && c._g && c._g.nombre === d.tipo + ' ' + d.numero ? c._g.Ptop : null;
+  var g = compacto ? geoCompacto(d, cmA, cmB, id, fijo) : geoTanque(d, cmA, cmB, id === 'dCalc' ? 500 : 540, id, fijo);
+  c.innerHTML = (compacto ? svgCompacto(g) : svgTanque(g)) + '<div class="arrastre" aria-hidden="true"></div>';
+  c._g = g; c._cb = alArrastrar; c._cbB = alArrastrarB || null;
   if (pie) $(pie).classList.remove('oculto');
+  return g;
 }
 /* Altura física p (cm sobre la soldadura o el fondo plano) donde hay esos kg. Solo para dibujar. */
 function alturaDeKg(d, kg) {
@@ -977,12 +1134,12 @@ function alturaDeKg(d, kg) {
   var hc = d.alturaCono, vc = k * hc / 3;
   return kg <= vc ? hc * Math.cbrt(Math.max(0, kg) / vc) - hc : (kg - vc) / k;
 }
-function geoTanque(d, cmA, cmB, VH, uid) {
+function geoTanque(d, cmA, cmB, VH, uid, fijo) {
   var cono = tieneCono(d), hc = cono ? d.alturaCono : 0, techo = cono ? hc : 0; /* techo: solo dibujo, no se calcula */
-  var off = cono && E.modo === 'fondo' ? hc : 0, fs = 17, R = 92, CX = 202, TOP = 52;
+  var off = cono && E.modo === 'fondo' ? hc : 0, fs = 15, R = 92, CX = 202, TOP = 48;
   var lim = typeof d.alturaCilindro === 'number' && d.alturaCilindro > 0 ? d.alturaCilindro : 0;
   var pA = cmA - off, pB = cmB === null ? pA : cmB - off;
-  var Ptop = lim || Math.max(100, Math.ceil(Math.max(pA, pB, 0) * 1.25 / 50) * 50);
+  var Ptop = lim || fijo || Math.max(100, Math.ceil(Math.max(pA, pB, 0) * 1.25 / 50) * 50);
   var s = (VH - TOP - 50) / (techo + Ptop + hc);
   var Y1 = TOP + techo * s, Y2 = Y1 + Ptop * s, AY = Y2 + hc * s, FL = AY + (cono ? 34 : 14);
   var pts = techo ? [[CX, TOP]] : [[CX - R, Y1]];
@@ -991,28 +1148,20 @@ function geoTanque(d, cmA, cmB, VH, uid) {
   var yA = yP(pA), yB = yP(pB), oy = Math.max(yA, yB), by = Math.min(yA, yB);
   if (pA <= -hc + 0.001 && pB <= -hc + 0.001) oy = AY + 4;
   var Z = off ? AY : Y2, rlen = Ptop + off, rTop = Z - rlen * s;
-  var paso = [10, 20, 25, 50, 100, 200, 500].filter(function (x) { return x * s >= fs * 2.4; })[0] || 500;
-  var menor = 10 * s >= 5 ? 10 : paso / 2, ct = [];
-  for (var c = 0; c <= rlen + 0.01; c += menor) {
-    var y = Z - c * s, et = Math.abs(c / paso - Math.round(c / paso)) < 1e-6;
-    ct.push({ y: y, et: et, txt: et && c > 0 ? String(c) : '' });
-  }
-  var kgTope = kgEn(d, rlen), kgMin = cono ? 0 : Math.max(0, d.desnivel || 0), kt = [];
-  var kPaso = [100, 200, 250, 500, 1000, 2000, 2500, 5000, 10000, 20000, 25000, 50000].filter(function (x) { return (kgTope - kgMin) / x <= 6; })[0] || 50000;
-  for (var kg = Math.ceil(kgMin / kPaso) * kPaso; kg <= kgTope + 0.01; kg += kPaso) {
-    var yk = yP(alturaDeKg(d, kg)); if (yk < rTop - 1) break;
-    kt.push({ y: yk, txt: fmtD(kg, 0) });
-  }
-  var marcas = [{ y: yA, col: '#c8102e', dash: '', py: yA - 15, cm: fmtD(cmA, 1) + ' cm', kg: fmtD(kgEn(d, cmA), 0) + ' kg' }];
+  var ct = marcasCm(rlen, Z, s, fs * 2.4);
+  var kgTope = kgEn(d, rlen), kgMin = cono ? 0 : Math.max(0, d.desnivel || 0);
+  var kt = marcasKg(d, kgMin, kgTope, 6, function (kg) { return yP(alturaDeKg(d, kg)); }, rTop);
+  var marcas = [{ y: yA, col: '#c8102e', dash: '', py: yA - 15, cm: corto(cmA, 1) + ' cm', kg: corto(kgEn(d, cmA), 0) + ' kg' }];
   if (cmB !== null && Math.abs(cmB - cmA) > 0.05) {
     var py = yB - 15; if (Math.abs(yB - yA) < 33) py = yB < yA ? yA - 49 : yA + 19;
-    marcas.push({ y: yB, col: '#17191c', dash: '6 4', py: py, cm: fmtD(cmB, 1) + ' cm', kg: fmtD(kgEn(d, cmB), 0) + ' kg' });
+    marcas.push({ y: yB, col: '#17191c', dash: '6 4', py: py, cm: corto(cmB, 1) + ' cm', kg: corto(kgEn(d, cmB), 0) + ' kg' });
   }
   marcas.forEach(function (m) { m.py = Math.max(2, Math.min(VH - 32, m.py)); });
   var textoTecho = cono ? ['Techo: no se llena', 'ni se calcula'] : (lim ? [] : ['Sin altura máxima']);
   var yTexto = Y1 + fs * 1.5;
   if (marcas.some(function (m) { return m.y < yTexto + fs * 1.6 + 8; })) textoTecho = [];
-  return { uid: uid, VH: VH, fs: fs, R: R, CX: CX, TOP: TOP, Y1: Y1, Y2: Y2, AY: AY, FL: FL, cono: cono, techo: techo, lim: lim,
+  var lit = litrosDentro(d, cmA, cmB, oy, by, Y1, Y2, AY, fs, false);
+  return { Ptop: Ptop, dif: diferencia(d, cmA, cmB), lit: lit, uid: uid, VH: VH, fs: fs, R: R, CX: CX, TOP: TOP, Y1: Y1, Y2: Y2, AY: AY, FL: FL, cono: cono, techo: techo, lim: lim,
     pts: pts.map(function (q) { return q[0].toFixed(1) + ',' + q[1].toFixed(1); }).join(' '),
     oy: oy, by: by, Z: Z, s: s, rlen: rlen, rTop: rTop, ct: ct, kt: kt, marcas: marcas, textoTecho: textoTecho, yTexto: yTexto,
     col: COLOR_ACEITE[d.tipo] || COLOR_ACEITE.Oliva, nombre: d.tipo + ' ' + d.numero, cmA: cmA };
@@ -1048,6 +1197,8 @@ function svgTanque(g) {
   }
   h.push('<line x1="0" x2="420" y1="' + g.oy + '" y2="' + g.oy + '" stroke="#fff6c2" stroke-width="2" opacity=".8"/></g>');
   h.push('<polygon points="' + g.pts + '" fill="none" stroke="url(#ac' + u + ')" stroke-width="7" stroke-linejoin="round"/>');
+  h.push(svgLitros(g.lit, g.CX, fs));
+  h.push(svgCota(g, 304, fs, false));
   var xl = g.CX - g.R - 4, xr = g.CX + g.R + 4;
   if (g.cono) {
     h.push('<line x1="' + xl + '" x2="' + xr + '" y1="' + g.Y1 + '" y2="' + g.Y1 + '" stroke="#5e666d" stroke-width="2"/>');
@@ -1078,32 +1229,176 @@ function svgTanque(g) {
   /* Marcas: ahora y quedará */
   g.marcas.forEach(function (m) {
     h.push('<line x1="88" x2="318" y1="' + m.y + '" y2="' + m.y + '" stroke="' + m.col + '" stroke-width="2"' + (m.dash ? ' stroke-dasharray="' + m.dash + '"' : '') + '/>');
-    h.push('<rect x="276" y="' + m.py + '" width="106" height="30" rx="15" fill="' + m.col + '"/>');
-    h.push('<text x="329" y="' + (m.py + 21) + '" text-anchor="middle" font-size="' + fs + '" font-weight="700" fill="#fff">' + m.cm + '</text>');
-    h.push('<rect x="0" y="' + m.py + '" width="112" height="30" rx="15" fill="' + m.col + '"/>');
-    h.push('<text x="56" y="' + (m.py + 21) + '" text-anchor="middle" font-size="' + fs + '" font-weight="700" fill="#fff">' + m.kg + '</text>');
+    h.push('<rect x="279" y="' + m.py + '" width="100" height="28" rx="14" fill="' + m.col + '"/>');
+    h.push('<text x="329" y="' + (m.py + 19) + '" text-anchor="middle" font-size="' + fs + '" font-weight="700" fill="#fff">' + m.cm + '</text>');
+    h.push('<rect x="0" y="' + m.py + '" width="104" height="28" rx="14" fill="' + m.col + '"/>');
+    h.push('<text x="52" y="' + (m.py + 19) + '" text-anchor="middle" font-size="' + fs + '" font-weight="700" fill="#fff">' + m.kg + '</text>');
+  });
+  h.push('</svg>');
+  return h.join('');
+}
+
+
+/* Litros dentro del depósito: en el aceite si cabe, si no justo encima */
+function litrosDentro(d, cmA, cmB, oy, by, Y1, Y2, AY, fs, compacto) {
+  var rho = densidadDe(d, E.densidad), lA = kgEn(d, cmA) / rho, cambia = cmB !== null && Math.abs(cmB - cmA) > 0.05;
+  var lB = cambia ? kgEn(d, cmB) / rho : null;
+  var lineas = !cambia ? [corto(lA, 0) + ' L'] : (compacto ? [corto(lA, 0) + ' L', '→ ' + corto(lB, 0) + ' L'] : [corto(lA, 0) + ' → ' + corto(lB, 0) + ' L']);
+  var altoTxt = lineas.length * fs * 1.2, fondo = Math.min(Y2, AY) - fs * 1.4;
+  var y;
+  if (fondo - oy >= altoTxt + fs * 0.6) y = (oy + fondo) / 2 - altoTxt / 2 + fs * 0.95;
+  else if (by - Y1 >= altoTxt + fs * 1.2) y = by - altoTxt - fs * 0.3 + fs * 0.95;
+  else y = Math.min(oy + fs * 1.1, AY - 4);
+  return { lineas: lineas, y: y };
+}
+function svgLitros(lit, cx, fs) {
+  return lit.lineas.map(function (t, i) {
+    return '<text x="' + cx + '" y="' + (lit.y + i * fs * 1.2) + '" text-anchor="middle" font-size="' + fs + '" font-weight="800" fill="#fff" stroke="#2b2a10" stroke-width="3" stroke-opacity=".55" paint-order="stroke">' + t + '</text>';
+  }).join('');
+}
+
+/* Cota entre las dos líneas: flecha vertical y diferencia dentro de la zona rayada si cabe */
+function svgCota(g, x, fs, compacto) {
+  if (!g.dif) return '';
+  var y1 = g.by, y2 = g.oy, alto = y2 - y1, h = [];
+  if (alto >= 10) {
+    h.push('<line x1="' + x + '" x2="' + x + '" y1="' + (y1 + 3) + '" y2="' + (y2 - 3) + '" stroke="#17191c" stroke-width="2"/>');
+    h.push('<path d="M' + (x - 5) + ' ' + (y1 + 9) + ' L' + x + ' ' + (y1 + 1) + ' L' + (x + 5) + ' ' + (y1 + 9) + '" fill="none" stroke="#17191c" stroke-width="2"/>');
+    h.push('<path d="M' + (x - 5) + ' ' + (y2 - 9) + ' L' + x + ' ' + (y2 - 1) + ' L' + (x + 5) + ' ' + (y2 - 9) + '" fill="none" stroke="#17191c" stroke-width="2"/>');
+  }
+  var lineas = compacto ? [g.dif.cm, g.dif.kg] : [g.dif.cm, g.dif.kg, g.dif.l];
+  if (!compacto && alto < lineas.length * fs * 1.2 + 8) lineas = [g.dif.cm + ' · ' + g.dif.kg];
+  if (alto < lineas.length * fs * 1.2 + 6) return h.join('');
+  var y0 = y1 + alto / 2 - (lineas.length * fs * 1.2) / 2 + fs * 0.95;
+  lineas.forEach(function (t, i) {
+    h.push('<text x="' + g.CX + '" y="' + (y0 + i * fs * 1.2) + '" text-anchor="middle" font-size="' + fs + '" font-weight="800" fill="#17191c" stroke="#fff" stroke-width="3" stroke-opacity=".7" paint-order="stroke">' + t + '</text>');
+  });
+  return h.join('');
+}
+/* Dibujo reducido para Traspaso: sin regla de kg ni pastillas; cifras grandes */
+function geoCompacto(d, cmA, cmB, uid, fijo) {
+  var W = 268, VH = 420, fs = 19, R = 60, CX = 144, TOP = 34;
+  var cono = tieneCono(d), hc = cono ? d.alturaCono : 0, techo = cono ? hc : 0;
+  var off = cono && E.modo === 'fondo' ? hc : 0;
+  var lim = typeof d.alturaCilindro === 'number' && d.alturaCilindro > 0 ? d.alturaCilindro : 0;
+  var pA = cmA - off, pB = cmB === null ? pA : cmB - off;
+  var Ptop = lim || fijo || Math.max(100, Math.ceil(Math.max(pA, pB, 0) * 1.25 / 50) * 50);
+  var s = (VH - TOP - 34) / (techo + Ptop + hc);
+  var Y1 = TOP + techo * s, Y2 = Y1 + Ptop * s, AY = Y2 + hc * s, FL = AY + (cono ? 24 : 10);
+  var pts = techo ? [[CX, TOP]] : [[CX - R, Y1]];
+  pts.push([CX + R, Y1], [CX + R, Y2]); if (cono) pts.push([CX, AY]); pts.push([CX - R, Y2]); if (techo) pts.push([CX - R, Y1]);
+  function yP(p) { return Y2 - Math.max(-hc, Math.min(p, Ptop + techo)) * s; }
+  var yA = yP(pA), yB = yP(pB), oy = Math.max(yA, yB), by = Math.min(yA, yB);
+  if (pA <= -hc + 0.001 && pB <= -hc + 0.001) oy = AY + 4;
+  var Z = off ? AY : Y2, rlen = Ptop + off, rTop = Z - rlen * s;
+  var ct = marcasCm(rlen, Z, s, fs * 1.9);
+  var kgTope = kgEn(d, rlen), kgMin = cono ? 0 : Math.max(0, d.desnivel || 0);
+  var kt = marcasKg(d, kgMin, kgTope, 4, function (kg) { return yP(alturaDeKg(d, kg)); }, rTop);
+  var marcas = [{ y: yA, col: '#c8102e', dash: '', py: yA - 13, cm: corto(cmA, 1), kg: corto(kgEn(d, cmA), 0) }];
+  if (cmB !== null && Math.abs(cmB - cmA) > 0.05) {
+    var py = yB - 13; if (Math.abs(yB - yA) < 28) py = yB < yA ? yA - 41 : yA + 15;
+    marcas.push({ y: yB, col: '#17191c', dash: '7 5', py: py, cm: corto(cmB, 1), kg: corto(kgEn(d, cmB), 0) });
+  }
+  marcas.forEach(function (m) { m.py = Math.max(2, Math.min(VH - 28, m.py)); });
+  var lit = litrosDentro(d, cmA, cmB, oy, by, Y1, Y2, AY, fs, true);
+  return { Ptop: Ptop, dif: diferencia(d, cmA, cmB), lit: lit, uid: uid, W: W, VH: VH, fs: fs, R: R, CX: CX, TOP: TOP, Y1: Y1, Y2: Y2, AY: AY, FL: FL, cono: cono, techo: techo, lim: lim,
+    pts: pts.map(function (q) { return q[0].toFixed(1) + ',' + q[1].toFixed(1); }).join(' '),
+    oy: oy, by: by, Z: Z, s: s, rlen: rlen, rTop: rTop, ct: ct, kt: kt, marcas: marcas,
+    col: COLOR_ACEITE[d.tipo] || COLOR_ACEITE.Oliva, nombre: d.tipo + ' ' + d.numero, cmA: cmA };
+}
+function svgCompacto(g) {
+  var u = g.uid, fs = g.fs, h = [], RX = 212, KX = 70;
+  h.push('<svg viewBox="0 0 ' + g.W + ' ' + g.VH + '" role="img" aria-label="' + g.nombre + ', nivel ' + fmtD(g.cmA, 1) + ' cm">');
+  h.push('<defs>' +
+    '<linearGradient id="ac' + u + '" x1="0" x2="1"><stop offset="0" stop-color="#7c858d"/><stop offset=".3" stop-color="#eef1f3"/><stop offset=".55" stop-color="#b9c1c8"/><stop offset="1" stop-color="#68717a"/></linearGradient>' +
+    '<linearGradient id="in' + u + '" x1="0" x2="1"><stop offset="0" stop-color="#2d3237"/><stop offset=".5" stop-color="#4b525a"/><stop offset="1" stop-color="#2a2f34"/></linearGradient>' +
+    '<linearGradient id="ol' + u + '" x1="0" x2="1"><stop offset="0" stop-color="' + g.col[0] + '"/><stop offset=".45" stop-color="' + g.col[1] + '"/><stop offset="1" stop-color="' + g.col[0] + '"/></linearGradient>' +
+    '<linearGradient id="re' + u + '" x1="0" x2="1"><stop offset="0" stop-color="#f6d75e"/><stop offset="1" stop-color="#e2b42c"/></linearGradient>' +
+    '<pattern id="ra' + u + '" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="9" stroke="#fff" stroke-width="3.5" stroke-opacity=".6"/></pattern>' +
+    '<pattern id="te' + u + '" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)"><line x1="0" y1="0" x2="0" y2="8" stroke="#9aa3ab" stroke-width="2" stroke-opacity=".5"/></pattern>' +
+    '<clipPath id="cp' + u + '"><polygon points="' + g.pts + '"/></clipPath></defs>');
+  h.push('<line x1="2" x2="' + (g.W - 2) + '" y1="' + g.FL + '" y2="' + g.FL + '" stroke="#E3E5E8" stroke-width="2"/>');
+  if (g.cono) {
+    h.push('<rect x="' + (g.CX - g.R + 6) + '" y="' + (g.Y2 - 20) + '" width="7" height="' + (g.FL - g.Y2 + 20) + '" fill="#8f979e"/>');
+    h.push('<rect x="' + (g.CX + g.R - 13) + '" y="' + (g.Y2 - 20) + '" width="7" height="' + (g.FL - g.Y2 + 20) + '" fill="#7d858c"/>');
+  } else {
+    h.push('<rect x="' + (g.CX - g.R - 5) + '" y="' + g.AY + '" width="' + (2 * g.R + 10) + '" height="8" rx="2" fill="#9aa2a9"/>');
+  }
+  h.push('<polygon points="' + g.pts + '" fill="url(#in' + u + ')"/>');
+  h.push('<g clip-path="url(#cp' + u + ')">');
+  if (g.techo) h.push('<rect x="0" y="0" width="' + g.W + '" height="' + g.Y1 + '" fill="url(#te' + u + ')"/>');
+  h.push('<rect x="0" y="' + g.oy + '" width="' + g.W + '" height="' + (g.AY - g.oy + 4) + '" fill="url(#ol' + u + ')"/>');
+  if (g.oy - g.by > 0.5) {
+    h.push('<rect x="0" y="' + g.by + '" width="' + g.W + '" height="' + (g.oy - g.by) + '" fill="url(#ol' + u + ')" opacity=".45"/>');
+    h.push('<rect x="0" y="' + g.by + '" width="' + g.W + '" height="' + (g.oy - g.by) + '" fill="url(#ra' + u + ')"/>');
+  }
+  h.push('</g>');
+  h.push('<polygon points="' + g.pts + '" fill="none" stroke="url(#ac' + u + ')" stroke-width="6" stroke-linejoin="round"/>');
+  var xl = g.CX - g.R - 3, xr = g.CX + g.R + 3;
+  if (g.cono) h.push('<line x1="' + xl + '" x2="' + xr + '" y1="' + g.Y2 + '" y2="' + g.Y2 + '" stroke="#c8102e" stroke-width="2.5" stroke-dasharray="6 4"/>');
+  else h.push('<line x1="' + xl + '" x2="' + xr + '" y1="' + g.Y1 + '" y2="' + g.Y1 + '" stroke="#c8102e" stroke-width="2.5"' + (g.lim ? '' : ' stroke-dasharray="6 4"') + '/>');
+  function tapado(y) { return g.marcas.some(function (m) { return Math.abs(y - (m.py + 13)) < fs * 1.15; }); }
+  /* kg a la izquierda */
+  h.push('<text x="' + (KX + 5) + '" y="' + (g.TOP - 14) + '" text-anchor="middle" font-size="' + fs + '" font-weight="700" fill="#5d646c">kg</text>');
+  h.push('<rect x="' + KX + '" y="' + g.rTop + '" width="10" height="' + (g.AY - g.rTop) + '" rx="2" fill="#E9ECEF" stroke="#B9C1C8"/>');
+  g.kt.forEach(function (k) {
+    h.push('<line x1="' + KX + '" x2="' + (KX + 10) + '" y1="' + k.y + '" y2="' + k.y + '" stroke="#5d646c" stroke-width="1.4"/>');
+    if (!tapado(k.y)) h.push('<text x="' + (KX - 4) + '" y="' + (k.y + fs * 0.35) + '" text-anchor="end" font-size="' + fs + '" font-weight="600" fill="#5d646c">' + k.txt + '</text>');
+  });
+  /* cm a la derecha */
+  h.push('<text x="' + (RX + 8) + '" y="' + (g.TOP - 14) + '" text-anchor="middle" font-size="' + fs + '" font-weight="700" fill="#8a6a10">cm</text>');
+  h.push('<rect x="' + RX + '" y="' + g.rTop + '" width="16" height="' + (g.rlen * g.s) + '" rx="2" fill="url(#re' + u + ')" stroke="#a7841a"/>');
+  g.ct.forEach(function (c) {
+    h.push('<line x1="' + (c.et ? RX - 5 : RX + 8) + '" x2="' + (RX + 16) + '" y1="' + c.y + '" y2="' + c.y + '" stroke="#3b3110" stroke-width="' + (c.et ? 1.6 : 0.8) + '"/>');
+    if (c.txt && !tapado(c.y)) h.push('<text x="' + (RX + 20) + '" y="' + (c.y + fs * 0.35) + '" font-size="' + fs + '" font-weight="600" fill="#5d646c">' + c.txt + '</text>');
+  });
+  if (!tapado(g.Z)) h.push('<text x="' + (RX + 20) + '" y="' + (g.Z + fs * 0.35) + '" font-size="' + fs + '" font-weight="700" fill="#c8102e">0</text>');
+  g.marcas.forEach(function (m) {
+    h.push('<line x1="' + (KX + 10) + '" x2="' + RX + '" y1="' + m.y + '" y2="' + m.y + '" stroke="' + m.col + '" stroke-width="3"' + (m.dash ? ' stroke-dasharray="' + m.dash + '"' : '') + '/>');
+  });
+  h.push(svgCota(g, RX - 6, fs, true));
+  h.push(svgLitros(g.lit, g.CX, fs));
+  g.marcas.forEach(function (m) {
+    h.push('<rect x="0" y="' + m.py + '" width="' + (KX + 4) + '" height="26" rx="13" fill="' + m.col + '"/>');
+    h.push('<text x="' + ((KX + 4) / 2) + '" y="' + (m.py + 19) + '" text-anchor="middle" font-size="' + fs + '" font-weight="700" fill="#fff">' + m.kg + '</text>');
+    h.push('<rect x="' + (RX - 4) + '" y="' + m.py + '" width="' + (g.W - RX + 4) + '" height="26" rx="13" fill="' + m.col + '"/>');
+    h.push('<text x="' + ((RX - 4 + g.W) / 2) + '" y="' + (m.py + 19) + '" text-anchor="middle" font-size="' + fs + '" font-weight="700" fill="#fff">' + m.cm + '</text>');
   });
   h.push('</svg>');
   return h.join('');
 }
 /* Arrastrar sobre la regla amarilla (franja derecha del dibujo) */
 ['dCalc', 'dCam', 'dO', 'dD'].forEach(function (id) {
-  var c = $(id), activo = false;
-  function mover(e) {
-    var svg = c.querySelector('svg'), g = c._g; if (!svg || !g || !c._cb) return;
+  var c = $(id), activo = false, linea = 'A';
+  function yDe(e) {
+    var svg = c.querySelector('svg'), g = c._g; if (!svg || !g) return null;
     var r = svg.getBoundingClientRect();
-    var y = (e.clientY - r.top) * g.VH / r.height;
-    var cm = Math.max(0, Math.min(g.rlen, (g.Z - y) / g.s));
-    c._cb(Math.round(cm * 2) / 2);
+    return { y: (e.clientY - r.top) * g.VH / r.height, px: g.VH / r.height };  /* VH = alto del viewBox */
+  }
+  function mover(e) {
+    var p = yDe(e), g = c._g; if (!p) return;
+    var bruto = Math.max(0, Math.min(g.rlen, (g.Z - p.y) / g.s));
+    var antes = c.getBoundingClientRect().top;
+    if (linea === 'B' && c._cbB) c._cbB(bruto); else if (c._cb) c._cb(Math.round(bruto * 2) / 2);
+    /* Si al recalcular cambia el alto de lo de arriba, se compensa para que el dibujo no se mueva bajo el dedo */
+    var delta = c.getBoundingClientRect().top - antes;
+    if (Math.abs(delta) > 0.5) window.scrollBy(0, delta);
   }
   c.addEventListener('pointerdown', function (e) {
     if (!e.target.classList || !e.target.classList.contains('arrastre')) return;
-    activo = true;
+    var p = yDe(e), g = c._g; if (!p) return;
+    /* Se mueve la línea más cercana al dedo; lejos de la roja, la de quedará */
+    linea = 'A';
+    if (c._cbB) {
+      var dA = Math.abs(p.y - g.marcas[0].y), dB = g.marcas[1] ? Math.abs(p.y - g.marcas[1].y) : Infinity;
+      if (dB < dA || dA > 22 * p.px) linea = 'B';
+    }
+    activo = true; c._arrastrando = true;
     try { c.setPointerCapture(e.pointerId); } catch (x) {}
     e.preventDefault(); mover(e);
   });
   c.addEventListener('pointermove', function (e) { if (activo) mover(e); });
-  ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function (n) { c.addEventListener(n, function () { activo = false; }); });
+  ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function (n) { c.addEventListener(n, function () { activo = false; c._arrastrando = false; }); });
 });
 
 /* ---------- Inicio ---------- */
