@@ -167,15 +167,43 @@
   .tr-res{margin:4px 0 0;font-size:14px;font-weight:700;text-align:center;line-height:1.35;font-variant-numeric:tabular-nums}
   .rejilla button:disabled{opacity:.25}
 
+  /* Móvil: letra algo más pequeña para que todo encaje (botones siguen ≥44 px) */
+  @media (max-width:520px){
+    main{padding:10px 10px 6px}
+    .tarjeta{padding:12px;margin-bottom:10px}
+    header{padding-top:calc(8px + env(safe-area-inset-top));padding-bottom:8px;gap:10px}
+    header img{width:36px;height:36px}
+    header .titulo b{font-size:16px}
+    header .titulo span{font-size:12px}
+    .pestanas button{font-size:15px}
+    .segmentos button{font-size:14px}
+    .segmentos.grande button{min-height:44px;font-size:16px}
+    .rejilla{gap:6px}
+    .rejilla button{min-height:44px;font-size:16px}
+    .cabecera-calc{margin-bottom:8px}
+    .cabecera-calc h2{font-size:17px}
+    .campo{margin:10px 0}
+    .campo input{font-size:26px;padding:9px 12px}
+    .campo .unidad{font-size:17px}
+    .campo-peq .campo input{font-size:20px;padding:8px}
+    .campo-peq .campo .unidad{font-size:14px;padding:0 8px}
+    .resultado{padding:9px 10px}
+    .resultado b{font-size:clamp(17px,5.2vw,22px)}
+    .aviso{font-size:13px}
+    .veredicto{font-size:13.5px;padding:10px 12px;margin-top:10px}
+    .veredicto b{font-size:19px}
+    .sel-dep{font-size:15px;padding:9px 8px}
+    .fila-kg .btn{min-height:48px;font-size:15px;padding:0 12px}
+    .pie-dibujo{font-size:12px}
+    .tarjeta{scroll-margin-top:116px}
+  }
+
   /* Ordenador */
   @media (min-width:760px){
     header{padding-left:max(14px, calc((100% - 912px) / 2));padding-right:max(14px, calc((100% - 912px) / 2))}
     #vCalc{max-width:940px}
     .con-dibujo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:start}
     .con-dibujo .dibujo{margin-top:0}
-    #tTr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 12px}
-    #tTr.oculto{display:none}
-    #tTrRes{grid-column:1/-1}
     .tr-par{max-width:620px;margin-left:auto;margin-right:auto}
   }
 </style>
@@ -284,32 +312,26 @@
     <!-- TRASPASO -->
     <div class="oculto" id="tTr">
       <div class="tarjeta">
-        <p class="etiqueta">Sale de</p>
-        <div class="segmentos" id="sTipoO" role="group" aria-label="Tipo del depósito de origen">
-          <button data-tipo="Oliva" aria-pressed="true">Oliva</button>
-          <button data-tipo="Semillas" aria-pressed="false">Semillas</button>
+        <div class="dos-campos" style="margin-top:0">
+          <div>
+            <label class="campo-peq">Sale de<select class="sel-dep" id="selO" aria-label="Depósito de origen"></select></label>
+            <label class="campo-peq" style="margin-top:8px">Nivel ahora
+              <span class="campo"><input id="iTrCmO" type="text" inputmode="decimal" placeholder="0"><span class="unidad">cm</span></span>
+            </label>
+          </div>
+          <div>
+            <label class="campo-peq">Entra en<select class="sel-dep" id="selD" aria-label="Depósito de destino"></select></label>
+            <label class="campo-peq" style="margin-top:8px">Nivel ahora
+              <span class="campo"><input id="iTrCmD" type="text" inputmode="decimal" placeholder="0"><span class="unidad">cm</span></span>
+            </label>
+          </div>
         </div>
-        <div class="rejilla" id="rejO" style="margin-top:10px"></div>
-        <label class="campo-peq" style="margin-top:12px"><span id="lO">Nivel ahora</span>
-          <span class="campo"><input id="iTrCmO" type="text" inputmode="decimal" placeholder="0"><span class="unidad">cm</span></span>
-        </label>
-      </div>
-      <div class="tarjeta">
-        <p class="etiqueta">Entra en</p>
-        <div class="segmentos" id="sTipoD" role="group" aria-label="Tipo del depósito de destino">
-          <button data-tipo="Oliva" aria-pressed="true">Oliva</button>
-          <button data-tipo="Semillas" aria-pressed="false">Semillas</button>
-        </div>
-        <div class="rejilla" id="rejD" style="margin-top:10px"></div>
-        <label class="campo-peq" style="margin-top:12px"><span id="lD">Nivel ahora</span>
-          <span class="campo"><input id="iTrCmD" type="text" inputmode="decimal" placeholder="0"><span class="unidad">cm</span></span>
-        </label>
-      </div>
-      <div class="tarjeta" id="tTrRes">
-        <div class="segmentos oculto" id="sModoTr" role="group" aria-label="Desde dónde se mide" style="margin-bottom:10px">
+        <div class="segmentos oculto" id="sModoTr" role="group" aria-label="Desde dónde se mide" style="margin-top:10px">
           <button data-m="cilindro" aria-pressed="true">Desde el cilindro</button>
           <button data-m="fondo" aria-pressed="false">Desde el fondo</button>
         </div>
+      </div>
+      <div class="tarjeta" id="tTrRes">
         <div class="fila-kg" style="margin-top:0">
           <label class="campo-peq">Kilos a pasar
             <span class="campo"><input id="iTrKg" type="text" inputmode="decimal" placeholder="0"><span class="unidad">kg</span></span>
@@ -321,7 +343,7 @@
           <div><h3 id="hO">Sale</h3><div class="dibujo" id="dO"></div><p class="tr-res" id="resO"></p></div>
           <div><h3 id="hD">Entra</h3><div class="dibujo" id="dD"></div><p class="tr-res" id="resD"></p></div>
         </div>
-        <p class="pie-dibujo">Liso: lo que hay. Rayado: lo que sale o entra. Arrastra sobre la regla amarilla para mover el nivel.</p>
+        <p class="pie-dibujo">Izquierda kg · derecha cm · dentro litros. Liso: lo que hay. Rayado: lo que sale o entra. Arrastra sobre la regla amarilla para mover el nivel.</p>
       </div>
     </div>
   </main>
@@ -877,29 +899,30 @@ function alArrastrarCam(cm) { $('iCamCm').value = txtNum(cm); calcCam(); }
 });
 
 /* ---------- Traspaso ---------- */
-E.trTipoO = 'Oliva'; E.trTipoD = 'Oliva';
-function rejillaTr(id, tipo, clave, otra, alElegir) {
-  var cont = $(id); cont.innerHTML = '';
-  depositosDe(tipo).forEach(function (d) {
-    var b = document.createElement('button'), k = claveDep(d);
-    b.textContent = d.numero;
-    b.setAttribute('aria-label', d.tipo + ' ' + d.numero);
-    b.setAttribute('aria-pressed', String(k === clave));
-    if (!configurado(d) || k === otra) { b.disabled = true; if (!configurado(d)) b.className = 'sin-datos'; }
-    b.addEventListener('click', function () { alElegir(k); });
-    cont.appendChild(b);
+function opcionesTr(sel, valor) {
+  sel.innerHTML = '';
+  ['Oliva', 'Semillas'].forEach(function (t) {
+    var g = document.createElement('optgroup'); g.label = t;
+    depositosDe(t).filter(configurado).forEach(function (d) {
+      var o = document.createElement('option');
+      o.value = claveDep(d); o.textContent = d.tipo + ' ' + d.numero;
+      g.appendChild(o);
+    });
+    if (g.children.length) sel.appendChild(g);
   });
+  sel.value = valor || '';
 }
 function pintarTr() {
-  if (E.trO && !depPorClave(E.trO)) E.trO = null;
-  if (E.trD && !depPorClave(E.trD)) E.trD = null;
-  marcar('sTipoO', 'data-tipo', E.trTipoO); marcar('sTipoD', 'data-tipo', E.trTipoD);
-  rejillaTr('rejO', E.trTipoO, E.trO, E.trD, function (k) { E.trO = k; pintarTr(); $('iTrCmO').focus(); });
-  rejillaTr('rejD', E.trTipoD, E.trD, E.trO, function (k) { E.trD = k; pintarTr(); $('iTrCmD').focus(); });
+  var lista = E.depositos.filter(configurado);
+  if (!E.trO || !depPorClave(E.trO)) E.trO = E.dep && configurado(E.dep) ? claveDep(E.dep) : (lista[0] ? claveDep(lista[0]) : null);
+  if (!E.trD || !depPorClave(E.trD) || E.trD === E.trO) {
+    var tO = (depPorClave(E.trO) || {}).tipo;
+    var otro = lista.filter(function (d) { return claveDep(d) !== E.trO && d.tipo === tO; })[0] ||
+      lista.filter(function (d) { return claveDep(d) !== E.trO; })[0];
+    E.trD = otro ? claveDep(otro) : null;
+  }
+  opcionesTr($('selO'), E.trO); opcionesTr($('selD'), E.trD);
   var O = depPorClave(E.trO), D = depPorClave(E.trD);
-  $('lO').textContent = O ? 'Nivel ahora en ' + O.tipo + ' ' + O.numero : 'Nivel ahora';
-  $('lD').textContent = D ? 'Nivel ahora en ' + D.tipo + ' ' + D.numero : 'Nivel ahora';
-  $('iTrCmO').disabled = !O; $('iTrCmD').disabled = !D;
   $('sModoTr').classList.toggle('oculto', !((O && tieneCono(O)) || (D && tieneCono(D))));
   if (document.activeElement !== $('iTrCmO')) $('iTrCmO').value = O ? txtNum(cmDe(O)) : '';
   if (document.activeElement !== $('iTrCmD')) $('iTrCmD').value = D ? txtNum(cmDe(D)) : '';
@@ -911,7 +934,7 @@ function calcTr() {
   $('hD').textContent = D ? 'Entra · ' + D.tipo + ' ' + D.numero : 'Entra';
   $('resO').innerHTML = ''; $('resD').innerHTML = '';
   if (!O || !D) {
-    veredicto('vTr', 'na', 'Elige los depósitos', 'Toca el número del depósito de donde sale y del depósito donde entra.');
+    veredicto('vTr', 'na', 'Faltan depósitos', 'Hacen falta dos depósitos con su constante Kg/cm.');
     if (O) dibujar('dO', null, O, cmDe(O) || 0, null, alArrastrarO); else limpiarDibujo('dO');
     if (D) dibujar('dD', null, D, cmDe(D) || 0, null, alArrastrarD); else limpiarDibujo('dD');
     return;
@@ -949,13 +972,14 @@ function calcTr() {
 }
 function alArrastrarO(cm) { $('iTrCmO').value = txtNum(cm); calcTr(); }
 function alArrastrarD(cm) { $('iTrCmD').value = txtNum(cm); calcTr(); }
-$('sTipoO').addEventListener('click', function (ev) {
-  var b = ev.target.closest('button'); if (!b) return;
-  E.trTipoO = b.dataset.tipo; if (!E.trD) E.trTipoD = E.trTipoO; pintarTr();
+$('selO').addEventListener('change', function () {
+  E.trO = this.value;
+  if (E.trO === E.trD) E.trD = null;
+  pintarTr();
 });
-$('sTipoD').addEventListener('click', function (ev) {
-  var b = ev.target.closest('button'); if (!b) return;
-  E.trTipoD = b.dataset.tipo; pintarTr();
+$('selD').addEventListener('change', function () {
+  if (this.value === E.trO) { aviso('Elige un depósito distinto al de salida.'); this.value = E.trD; return; }
+  E.trD = this.value; pintarTr();
 });
 ['iTrCmO', 'iTrCmD', 'iTrKg'].forEach(function (id) { $(id).addEventListener('input', calcTr); });
 $('iTrKg').addEventListener('focus', function () {
@@ -983,7 +1007,7 @@ var COLOR_ACEITE = { Oliva: ['#7d8a12', '#d4b81c'], Semillas: ['#c99a10', '#f3d3
 function limpiarDibujo(id, pie) { $(id).innerHTML = ''; $(id)._g = null; if (pie) $(pie).classList.add('oculto'); }
 function dibujar(id, pie, d, cmA, cmB, alArrastrar) {
   var compacto = id === 'dO' || id === 'dD';
-  var g = compacto ? geoCompacto(d, cmA, cmB, id) : geoTanque(d, cmA, cmB, id === 'dCalc' ? 560 : 600, id);
+  var g = compacto ? geoCompacto(d, cmA, cmB, id) : geoTanque(d, cmA, cmB, id === 'dCalc' ? 500 : 540, id);
   var c = $(id);
   c.innerHTML = (compacto ? svgCompacto(g) : svgTanque(g)) + '<div class="arrastre" aria-hidden="true"></div>';
   c._g = g; c._cb = alArrastrar;
@@ -998,7 +1022,7 @@ function alturaDeKg(d, kg) {
 }
 function geoTanque(d, cmA, cmB, VH, uid) {
   var cono = tieneCono(d), hc = cono ? d.alturaCono : 0, techo = cono ? hc : 0; /* techo: solo dibujo, no se calcula */
-  var off = cono && E.modo === 'fondo' ? hc : 0, fs = 17, R = 92, CX = 202, TOP = 52;
+  var off = cono && E.modo === 'fondo' ? hc : 0, fs = 15, R = 92, CX = 202, TOP = 48;
   var lim = typeof d.alturaCilindro === 'number' && d.alturaCilindro > 0 ? d.alturaCilindro : 0;
   var pA = cmA - off, pB = cmB === null ? pA : cmB - off;
   var Ptop = lim || Math.max(100, Math.ceil(Math.max(pA, pB, 0) * 1.25 / 50) * 50);
@@ -1031,7 +1055,8 @@ function geoTanque(d, cmA, cmB, VH, uid) {
   var textoTecho = cono ? ['Techo: no se llena', 'ni se calcula'] : (lim ? [] : ['Sin altura máxima']);
   var yTexto = Y1 + fs * 1.5;
   if (marcas.some(function (m) { return m.y < yTexto + fs * 1.6 + 8; })) textoTecho = [];
-  return { uid: uid, VH: VH, fs: fs, R: R, CX: CX, TOP: TOP, Y1: Y1, Y2: Y2, AY: AY, FL: FL, cono: cono, techo: techo, lim: lim,
+  var lit = litrosDentro(d, cmA, cmB, oy, by, Y1, Y2, AY, fs, false);
+  return { lit: lit, uid: uid, VH: VH, fs: fs, R: R, CX: CX, TOP: TOP, Y1: Y1, Y2: Y2, AY: AY, FL: FL, cono: cono, techo: techo, lim: lim,
     pts: pts.map(function (q) { return q[0].toFixed(1) + ',' + q[1].toFixed(1); }).join(' '),
     oy: oy, by: by, Z: Z, s: s, rlen: rlen, rTop: rTop, ct: ct, kt: kt, marcas: marcas, textoTecho: textoTecho, yTexto: yTexto,
     col: COLOR_ACEITE[d.tipo] || COLOR_ACEITE.Oliva, nombre: d.tipo + ' ' + d.numero, cmA: cmA };
@@ -1067,6 +1092,7 @@ function svgTanque(g) {
   }
   h.push('<line x1="0" x2="420" y1="' + g.oy + '" y2="' + g.oy + '" stroke="#fff6c2" stroke-width="2" opacity=".8"/></g>');
   h.push('<polygon points="' + g.pts + '" fill="none" stroke="url(#ac' + u + ')" stroke-width="7" stroke-linejoin="round"/>');
+  h.push(svgLitros(g.lit, g.CX, fs));
   var xl = g.CX - g.R - 4, xr = g.CX + g.R + 4;
   if (g.cono) {
     h.push('<line x1="' + xl + '" x2="' + xr + '" y1="' + g.Y1 + '" y2="' + g.Y1 + '" stroke="#5e666d" stroke-width="2"/>');
@@ -1097,25 +1123,44 @@ function svgTanque(g) {
   /* Marcas: ahora y quedará */
   g.marcas.forEach(function (m) {
     h.push('<line x1="88" x2="318" y1="' + m.y + '" y2="' + m.y + '" stroke="' + m.col + '" stroke-width="2"' + (m.dash ? ' stroke-dasharray="' + m.dash + '"' : '') + '/>');
-    h.push('<rect x="276" y="' + m.py + '" width="106" height="30" rx="15" fill="' + m.col + '"/>');
-    h.push('<text x="329" y="' + (m.py + 21) + '" text-anchor="middle" font-size="' + fs + '" font-weight="700" fill="#fff">' + m.cm + '</text>');
-    h.push('<rect x="0" y="' + m.py + '" width="112" height="30" rx="15" fill="' + m.col + '"/>');
-    h.push('<text x="56" y="' + (m.py + 21) + '" text-anchor="middle" font-size="' + fs + '" font-weight="700" fill="#fff">' + m.kg + '</text>');
+    h.push('<rect x="279" y="' + m.py + '" width="100" height="28" rx="14" fill="' + m.col + '"/>');
+    h.push('<text x="329" y="' + (m.py + 19) + '" text-anchor="middle" font-size="' + fs + '" font-weight="700" fill="#fff">' + m.cm + '</text>');
+    h.push('<rect x="0" y="' + m.py + '" width="104" height="28" rx="14" fill="' + m.col + '"/>');
+    h.push('<text x="52" y="' + (m.py + 19) + '" text-anchor="middle" font-size="' + fs + '" font-weight="700" fill="#fff">' + m.kg + '</text>');
   });
   h.push('</svg>');
   return h.join('');
 }
 
+
+/* Litros dentro del depósito: en el aceite si cabe, si no justo encima */
+function litrosDentro(d, cmA, cmB, oy, by, Y1, Y2, AY, fs, compacto) {
+  var rho = densidadDe(d, E.densidad), lA = kgEn(d, cmA) / rho, cambia = cmB !== null && Math.abs(cmB - cmA) > 0.05;
+  var lB = cambia ? kgEn(d, cmB) / rho : null;
+  var lineas = !cambia ? [fmtD(lA, 0) + ' L'] : (compacto ? [fmtD(lA, 0) + ' L', '→ ' + fmtD(lB, 0) + ' L'] : [fmtD(lA, 0) + ' → ' + fmtD(lB, 0) + ' L']);
+  var altoTxt = lineas.length * fs * 1.2, fondo = Math.min(Y2, AY) - fs * 1.4;
+  var y;
+  if (fondo - oy >= altoTxt + fs * 0.6) y = (oy + fondo) / 2 - altoTxt / 2 + fs * 0.95;
+  else if (by - Y1 >= altoTxt + fs * 1.2) y = by - altoTxt - fs * 0.3 + fs * 0.95;
+  else y = Math.min(oy + fs * 1.1, AY - 4);
+  return { lineas: lineas, y: y };
+}
+function svgLitros(lit, cx, fs) {
+  return lit.lineas.map(function (t, i) {
+    return '<text x="' + cx + '" y="' + (lit.y + i * fs * 1.2) + '" text-anchor="middle" font-size="' + fs + '" font-weight="800" fill="#fff" stroke="#2b2a10" stroke-width="3" stroke-opacity=".55" paint-order="stroke">' + t + '</text>';
+  }).join('');
+}
+
 /* Dibujo reducido para Traspaso: sin regla de kg ni pastillas; cifras grandes */
 function geoCompacto(d, cmA, cmB, uid) {
-  var W = 270, VH = 400, fs = 24, R = 66, CX = 88, TOP = 22;
+  var W = 268, VH = 420, fs = 19, R = 60, CX = 144, TOP = 34;
   var cono = tieneCono(d), hc = cono ? d.alturaCono : 0, techo = cono ? hc : 0;
   var off = cono && E.modo === 'fondo' ? hc : 0;
   var lim = typeof d.alturaCilindro === 'number' && d.alturaCilindro > 0 ? d.alturaCilindro : 0;
   var pA = cmA - off, pB = cmB === null ? pA : cmB - off;
   var Ptop = lim || Math.max(100, Math.ceil(Math.max(pA, pB, 0) * 1.25 / 50) * 50);
-  var s = (VH - TOP - 40) / (techo + Ptop + hc);
-  var Y1 = TOP + techo * s, Y2 = Y1 + Ptop * s, AY = Y2 + hc * s, FL = AY + (cono ? 26 : 12);
+  var s = (VH - TOP - 34) / (techo + Ptop + hc);
+  var Y1 = TOP + techo * s, Y2 = Y1 + Ptop * s, AY = Y2 + hc * s, FL = AY + (cono ? 24 : 10);
   var pts = techo ? [[CX, TOP]] : [[CX - R, Y1]];
   pts.push([CX + R, Y1], [CX + R, Y2]); if (cono) pts.push([CX, AY]); pts.push([CX - R, Y2]); if (techo) pts.push([CX - R, Y1]);
   function yP(p) { return Y2 - Math.max(-hc, Math.min(p, Ptop + techo)) * s; }
@@ -1127,15 +1172,22 @@ function geoCompacto(d, cmA, cmB, uid) {
     var y = Z - c * s, et = Math.abs(c / paso - Math.round(c / paso)) < 1e-6;
     if (et || 10 * s >= 3) ct.push({ y: y, et: et, txt: et && c > 0 ? String(c) : '' });
   }
+  var kgTope = kgEn(d, rlen), kgMin = cono ? 0 : Math.max(0, d.desnivel || 0), kt = [];
+  var kPaso = [500, 1000, 2000, 2500, 5000, 10000, 20000, 25000, 50000].filter(function (x) { return (kgTope - kgMin) / x <= 4; })[0] || 50000;
+  for (var kg = Math.ceil(kgMin / kPaso) * kPaso; kg <= kgTope + 0.01; kg += kPaso) {
+    var yk = yP(alturaDeKg(d, kg)); if (yk < rTop - 1) break;
+    kt.push({ y: yk, txt: fmtD(kg, 0) });
+  }
   var marcas = [{ y: yA, col: '#c8102e', dash: '' }];
   if (cmB !== null && Math.abs(cmB - cmA) > 0.05) marcas.push({ y: yB, col: '#17191c', dash: '7 5' });
-  return { uid: uid, W: W, VH: VH, fs: fs, R: R, CX: CX, TOP: TOP, Y1: Y1, Y2: Y2, AY: AY, FL: FL, cono: cono, techo: techo, lim: lim,
+  var lit = litrosDentro(d, cmA, cmB, oy, by, Y1, Y2, AY, fs, true);
+  return { lit: lit, uid: uid, W: W, VH: VH, fs: fs, R: R, CX: CX, TOP: TOP, Y1: Y1, Y2: Y2, AY: AY, FL: FL, cono: cono, techo: techo, lim: lim,
     pts: pts.map(function (q) { return q[0].toFixed(1) + ',' + q[1].toFixed(1); }).join(' '),
-    oy: oy, by: by, Z: Z, s: s, rlen: rlen, rTop: rTop, ct: ct, marcas: marcas,
+    oy: oy, by: by, Z: Z, s: s, rlen: rlen, rTop: rTop, ct: ct, kt: kt, marcas: marcas,
     col: COLOR_ACEITE[d.tipo] || COLOR_ACEITE.Oliva, nombre: d.tipo + ' ' + d.numero, cmA: cmA };
 }
 function svgCompacto(g) {
-  var u = g.uid, fs = g.fs, h = [], RX = 176;
+  var u = g.uid, fs = g.fs, h = [], RX = 212, KX = 70;
   h.push('<svg viewBox="0 0 ' + g.W + ' ' + g.VH + '" role="img" aria-label="' + g.nombre + ', nivel ' + fmtD(g.cmA, 1) + ' cm">');
   h.push('<defs>' +
     '<linearGradient id="ac' + u + '" x1="0" x2="1"><stop offset="0" stop-color="#7c858d"/><stop offset=".3" stop-color="#eef1f3"/><stop offset=".55" stop-color="#b9c1c8"/><stop offset="1" stop-color="#68717a"/></linearGradient>' +
@@ -1165,15 +1217,25 @@ function svgCompacto(g) {
   var xl = g.CX - g.R - 3, xr = g.CX + g.R + 3;
   if (g.cono) h.push('<line x1="' + xl + '" x2="' + xr + '" y1="' + g.Y2 + '" y2="' + g.Y2 + '" stroke="#c8102e" stroke-width="2.5" stroke-dasharray="6 4"/>');
   else h.push('<line x1="' + xl + '" x2="' + xr + '" y1="' + g.Y1 + '" y2="' + g.Y1 + '" stroke="#c8102e" stroke-width="2.5"' + (g.lim ? '' : ' stroke-dasharray="6 4"') + '/>');
-  h.push('<rect x="' + RX + '" y="' + g.rTop + '" width="18" height="' + (g.rlen * g.s) + '" rx="2" fill="url(#re' + u + ')" stroke="#a7841a"/>');
+  /* kg a la izquierda */
+  h.push('<text x="' + (KX + 5) + '" y="' + (g.TOP - 14) + '" text-anchor="middle" font-size="' + fs + '" font-weight="700" fill="#5d646c">kg</text>');
+  h.push('<rect x="' + KX + '" y="' + g.rTop + '" width="10" height="' + (g.AY - g.rTop) + '" rx="2" fill="#E9ECEF" stroke="#B9C1C8"/>');
+  g.kt.forEach(function (k) {
+    h.push('<line x1="' + KX + '" x2="' + (KX + 10) + '" y1="' + k.y + '" y2="' + k.y + '" stroke="#5d646c" stroke-width="1.4"/>');
+    h.push('<text x="' + (KX - 4) + '" y="' + (k.y + fs * 0.35) + '" text-anchor="end" font-size="' + fs + '" font-weight="600" fill="#5d646c">' + k.txt + '</text>');
+  });
+  /* cm a la derecha */
+  h.push('<text x="' + (RX + 8) + '" y="' + (g.TOP - 14) + '" text-anchor="middle" font-size="' + fs + '" font-weight="700" fill="#8a6a10">cm</text>');
+  h.push('<rect x="' + RX + '" y="' + g.rTop + '" width="16" height="' + (g.rlen * g.s) + '" rx="2" fill="url(#re' + u + ')" stroke="#a7841a"/>');
   g.ct.forEach(function (c) {
-    h.push('<line x1="' + (c.et ? RX - 6 : RX + 9) + '" x2="' + (RX + 18) + '" y1="' + c.y + '" y2="' + c.y + '" stroke="#3b3110" stroke-width="' + (c.et ? 1.6 : 0.8) + '"/>');
-    if (c.txt) h.push('<text x="' + (RX + 24) + '" y="' + (c.y + fs * 0.35) + '" font-size="' + fs + '" font-weight="600" fill="#5d646c">' + c.txt + '</text>');
+    h.push('<line x1="' + (c.et ? RX - 5 : RX + 8) + '" x2="' + (RX + 16) + '" y1="' + c.y + '" y2="' + c.y + '" stroke="#3b3110" stroke-width="' + (c.et ? 1.6 : 0.8) + '"/>');
+    if (c.txt) h.push('<text x="' + (RX + 20) + '" y="' + (c.y + fs * 0.35) + '" font-size="' + fs + '" font-weight="600" fill="#5d646c">' + c.txt + '</text>');
   });
-  h.push('<text x="' + (RX + 24) + '" y="' + (g.Z + fs * 0.35) + '" font-size="' + fs + '" font-weight="700" fill="#c8102e">0</text>');
+  h.push('<text x="' + (RX + 20) + '" y="' + (g.Z + fs * 0.35) + '" font-size="' + fs + '" font-weight="700" fill="#c8102e">0</text>');
   g.marcas.forEach(function (m) {
-    h.push('<line x1="' + (g.CX - g.R) + '" x2="' + (RX + 18) + '" y1="' + m.y + '" y2="' + m.y + '" stroke="' + m.col + '" stroke-width="3.5"' + (m.dash ? ' stroke-dasharray="' + m.dash + '"' : '') + '/>');
+    h.push('<line x1="' + (KX + 10) + '" x2="' + RX + '" y1="' + m.y + '" y2="' + m.y + '" stroke="' + m.col + '" stroke-width="3"' + (m.dash ? ' stroke-dasharray="' + m.dash + '"' : '') + '/>');
   });
+  h.push(svgLitros(g.lit, g.CX, fs));
   h.push('</svg>');
   return h.join('');
 }
