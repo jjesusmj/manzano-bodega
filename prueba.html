@@ -166,6 +166,11 @@
   .tr-par h3{margin:0;font-size:15px;text-align:center}
   .tr-res{margin:4px 0 0;font-size:14px;font-weight:700;text-align:center;line-height:1.35;font-variant-numeric:tabular-nums}
   .rejilla button:disabled{opacity:.25}
+  .btn-borrar{min-height:36px;padding:0 14px;border-radius:18px;border:1.5px solid var(--borde);color:var(--gris);font-size:14px;font-weight:600;background:#fff;flex:none}
+  .btn-borrar:active{border-color:var(--rojo);color:var(--rojo)}
+  .cabecera-calc{align-items:center}
+  .constantes{display:block;color:var(--gris);font-size:12px;margin:-4px 0 10px}
+  .diferencia{margin:6px 0 0;text-align:center;font-size:15px;font-weight:700;font-variant-numeric:tabular-nums}
 
   /* Móvil: letra algo más pequeña para que todo encaje (botones siguen ≥44 px) */
   @media (max-width:520px){
@@ -258,8 +263,9 @@
      <div>
       <div class="cabecera-calc">
         <h2 id="hDep">Elige un depósito</h2>
-        <small id="hConst"></small>
+        <button class="btn-borrar" id="bBorrarCalc" type="button">Borrar</button>
       </div>
+      <small class="constantes" id="hConst"></small>
       <div class="segmentos oculto" id="sModo" role="group" aria-label="Desde dónde se mide" style="margin-bottom:8px">
         <button data-m="cilindro" aria-pressed="true">Desde el cilindro</button>
         <button data-m="fondo" aria-pressed="false">Desde el fondo</button>
@@ -270,7 +276,7 @@
         <button data-u="litros" aria-pressed="false">litros</button>
       </div>
       <label class="campo">
-        <input id="iValor" type="text" inputmode="decimal" placeholder="0" aria-label="Valor" disabled>
+        <input id="iValor" type="text" inputmode="decimal" aria-label="Valor" disabled>
         <span class="unidad" id="uValor">cm</span>
       </label>
       <div class="resultados" id="resultados">
@@ -288,23 +294,24 @@
     <!-- CAMIÓN -->
     <div class="tarjeta con-dibujo oculto" id="tCam">
      <div>
-      <div class="cabecera-calc"><h2 id="hCam">Elige un depósito</h2></div>
+      <div class="cabecera-calc"><h2 id="hCam">Elige un depósito</h2><button class="btn-borrar" id="bBorrarCam" type="button">Borrar</button></div>
       <div class="segmentos oculto" id="sModoCam" role="group" aria-label="Desde dónde se mide">
         <button data-m="cilindro" aria-pressed="true">Desde el cilindro</button>
         <button data-m="fondo" aria-pressed="false">Desde el fondo</button>
       </div>
       <div class="dos-campos">
         <label class="campo-peq">Nivel ahora
-          <span class="campo"><input id="iCamCm" type="text" inputmode="decimal" placeholder="0" disabled><span class="unidad">cm</span></span>
+          <span class="campo"><input id="iCamCm" type="text" inputmode="decimal" disabled><span class="unidad">cm</span></span>
         </label>
         <label class="campo-peq">Kilos del camión
-          <span class="campo"><input id="iCamKg" type="text" inputmode="decimal" placeholder="0" disabled><span class="unidad">kg</span></span>
+          <span class="campo"><input id="iCamKg" type="text" inputmode="decimal" disabled><span class="unidad">kg</span></span>
         </label>
       </div>
       <div class="veredicto oculto" id="vCam"></div>
      </div>
      <div>
       <div class="dibujo" id="dCam"></div>
+      <p class="diferencia oculto" id="difCam"></p>
       <p class="pie-dibujo oculto" id="pCam">Liso: lo que hay ahora. Rayado: lo que entra. Arrastra sobre la regla amarilla para mover el nivel.</p>
      </div>
     </div>
@@ -312,17 +319,18 @@
     <!-- TRASPASO -->
     <div class="oculto" id="tTr">
       <div class="tarjeta">
+        <div class="cabecera-calc"><h2>Traspaso</h2><button class="btn-borrar" id="bBorrarTr" type="button">Borrar</button></div>
         <div class="dos-campos" style="margin-top:0">
           <div>
             <label class="campo-peq">Sale de<select class="sel-dep" id="selO" aria-label="Depósito de origen"></select></label>
             <label class="campo-peq" style="margin-top:8px">Nivel ahora
-              <span class="campo"><input id="iTrCmO" type="text" inputmode="decimal" placeholder="0"><span class="unidad">cm</span></span>
+              <span class="campo"><input id="iTrCmO" type="text" inputmode="decimal"><span class="unidad">cm</span></span>
             </label>
           </div>
           <div>
             <label class="campo-peq">Entra en<select class="sel-dep" id="selD" aria-label="Depósito de destino"></select></label>
             <label class="campo-peq" style="margin-top:8px">Nivel ahora
-              <span class="campo"><input id="iTrCmD" type="text" inputmode="decimal" placeholder="0"><span class="unidad">cm</span></span>
+              <span class="campo"><input id="iTrCmD" type="text" inputmode="decimal"><span class="unidad">cm</span></span>
             </label>
           </div>
         </div>
@@ -334,7 +342,7 @@
       <div class="tarjeta" id="tTrRes">
         <div class="fila-kg" style="margin-top:0">
           <label class="campo-peq">Kilos a pasar
-            <span class="campo"><input id="iTrKg" type="text" inputmode="decimal" placeholder="0"><span class="unidad">kg</span></span>
+            <span class="campo"><input id="iTrKg" type="text" inputmode="decimal"><span class="unidad">kg</span></span>
           </label>
           <button class="btn btn-borde" id="bMax">Máximo</button>
         </div>
@@ -656,9 +664,9 @@ function pintarCalc() {
     return;
   }
   var rho = densidadDe(d, E.densidad);
-  $('hConst').innerHTML = fmtConst(kDe(d)) + ' kg/cm<br>' +
+  $('hConst').innerHTML = fmtConst(kDe(d)) + ' kg/cm · ' +
     (tieneCono(d) ? 'cono ' + fmtConst(d.alturaCono) + ' cm' : 'desnivel ' + fmtConst(d.desnivel || 0) + ' kg') +
-    (rho !== E.densidad ? '<br>densidad ' + fmtConst(rho) : '');
+    (rho !== E.densidad ? ' · densidad ' + fmtConst(rho) : '');
   inp.disabled = false;
   recalcular();
 }
@@ -865,6 +873,7 @@ function pintarCam() {
   calcCam();
 }
 function calcCam() {
+  $('difCam').classList.add('oculto');
   var d = E.dep; if (!d || !configurado(d)) return;
   var tCm = $('iCamCm').value, tKg = $('iCamKg').value;
   var cm0 = tCm.trim() === '' ? null : leerNumero(tCm, false);
@@ -878,6 +887,12 @@ function calcCam() {
     dibujar('dCam', 'pCam', d, 0, null, alArrastrarCam);
     return;
   }
+  var Lc = limiteCm(d);
+  if (Lc !== null && cm0 > Lc + 1e-9) {
+    veredicto('vCam', 'no', 'Nivel imposible', 'Ese nivel pasa de la altura del depósito (' + fmtD(Lc, Lc % 1 ? 2 : 0) + ' cm). Revisa el número.');
+    dibujar('dCam', 'pCam', d, Lc, null, alArrastrarCam);
+    return;
+  }
   var kg0 = kgEn(d, cm0);
   if (!kgMas) {
     var L = limiteCm(d);
@@ -888,7 +903,8 @@ function calcCam() {
   }
   var r = entra(d, cm0, kgMas);
   veredicto('vCam', r.clase, r.titulo, r.texto);
-  dibujar('dCam', 'pCam', d, cm0, r.cm1, alArrastrarCam);
+  var g = dibujar('dCam', 'pCam', d, cm0, r.cm1, alArrastrarCam);
+  if (g.dif) { $('difCam').textContent = 'Diferencia: ' + g.dif.cm + ' · ' + g.dif.kg + ' · ' + g.dif.l; $('difCam').classList.remove('oculto'); }
 }
 function alArrastrarCam(cm) { $('iCamCm').value = txtNum(cm); calcCam(); }
 ['iCamCm', 'iCamKg'].forEach(function (id) {
@@ -953,7 +969,15 @@ function calcTr() {
     dibujar('dD', null, D, cmD || 0, null, alArrastrarD);
     return;
   }
-  var kgO = kgEn(O, cmO), kgD = kgEn(D, cmD), falta = m > kgO + 1e-9, mm = Math.min(m, kgO);
+  var LO = limiteCm(O), LD = limiteCm(D);
+  if ((LO !== null && cmO > LO + 1e-9) || (LD !== null && cmD > LD + 1e-9)) {
+    var malo = LO !== null && cmO > LO + 1e-9 ? O : D, Lm = malo === O ? LO : LD;
+    veredicto('vTr', 'no', 'Nivel imposible', 'El nivel de ' + malo.tipo + ' ' + malo.numero + ' pasa de su altura (' + fmtD(Lm, Lm % 1 ? 2 : 0) + ' cm). Revisa el número.');
+    dibujar('dO', null, O, LO !== null ? Math.min(cmO, LO) : cmO, null, alArrastrarO);
+    dibujar('dD', null, D, LD !== null ? Math.min(cmD, LD) : cmD, null, alArrastrarD);
+    return;
+  }
+  var kgO = kgEn(O, cmO), falta = m > kgO + 1e-9, mm = Math.min(m, kgO);
   var cmO1 = cmPara(O, kgO - mm), rD = entra(D, cmD, mm), mueve = m > 0 && !falta;
   if (!m) {
     var h = rD.hueco;
@@ -964,11 +988,10 @@ function calcTr() {
   } else {
     veredicto('vTr', rD.clase, rD.titulo, rD.texto);
   }
-  function linea(a, b, u, dec) { return mueve ? fmtD(a, dec) + ' → ' + fmtD(b, dec) + ' ' + u : fmtD(a, dec) + ' ' + u; }
-  $('resO').innerHTML = linea(cmO, cmO1, 'cm', 1) + '<br>' + linea(kgO, kgO - mm, 'kg', 0);
-  $('resD').innerHTML = linea(cmD, rD.cm1, 'cm', 1) + '<br>' + linea(kgD, Math.min(kgD + mm, rD.hueco === null ? Infinity : kgD + Math.max(0, rD.hueco)), 'kg', 0);
-  dibujar('dO', null, O, cmO, mueve ? cmO1 : null, alArrastrarO);
-  dibujar('dD', null, D, cmD, mueve ? rD.cm1 : null, alArrastrarD);
+  var gO = dibujar('dO', null, O, cmO, mueve ? cmO1 : null, alArrastrarO);
+  var gD = dibujar('dD', null, D, cmD, mueve ? rD.cm1 : null, alArrastrarD);
+  function dif(g) { return g.dif ? g.dif.cm + '<br>' + g.dif.kg + '<br>' + g.dif.l : ''; }
+  $('resO').innerHTML = dif(gO); $('resD').innerHTML = dif(gD);
 }
 function alArrastrarO(cm) { $('iTrCmO').value = txtNum(cm); calcTr(); }
 function alArrastrarD(cm) { $('iTrCmD').value = txtNum(cm); calcTr(); }
@@ -994,6 +1017,20 @@ $('bMax').addEventListener('click', function () {
   calcTr();
 });
 
+/* ---------- Borrar: solo la pestaña actual ---------- */
+$('bBorrarCalc').addEventListener('click', function () {
+  if (E.dep) delete E.cms[claveDep(E.dep)];
+  $('iValor').value = ''; recalcular();
+});
+$('bBorrarCam').addEventListener('click', function () {
+  if (E.dep) delete E.cms[claveDep(E.dep)];
+  $('iCamCm').value = ''; $('iCamKg').value = ''; pintarCam();
+});
+$('bBorrarTr').addEventListener('click', function () {
+  [E.trO, E.trD].forEach(function (k) { if (k) delete E.cms[k]; });
+  $('iTrCmO').value = ''; $('iTrCmD').value = ''; $('iTrKg').value = ''; calcTr();
+});
+
 /* ---------- Calculadora: dibujo ---------- */
 function dibujarCalc(cm) { if (E.dep && configurado(E.dep)) dibujar('dCalc', 'pCalc', E.dep, cm, null, alArrastrarCalc); }
 function alArrastrarCalc(cm) {
@@ -1003,6 +1040,44 @@ function alArrastrarCalc(cm) {
 }
 
 /* ---------- Depósito dibujado (regla doble cm / kg) ---------- */
+/* Paso 1-2-2,5-5 x 10^n para que una regla no tenga más de 'n' cifras */
+function pasoBonito(rango, n, minimo) {
+  var base = Math.max(rango / n, minimo || 0, 1e-9), e = Math.pow(10, Math.floor(Math.log(base) / Math.LN10));
+  var opciones = [1, 2, 2.5, 5, 10];
+  for (var i = 0; i < opciones.length; i++) if (opciones[i] * e >= base - 1e-9) return opciones[i] * e;
+  return 10 * e;
+}
+function marcasCm(rlen, Z, s, minPx) {
+  var paso = Math.max(10, pasoBonito(rlen, 8, minPx / s)), menor = paso / 5 * s >= 5 ? paso / 5 : paso, ct = [];
+  if (menor < 10) menor = 10;
+  for (var c = 0; c <= rlen + 0.01 && ct.length < 200; c += menor) {
+    var et = Math.abs(c / paso - Math.round(c / paso)) < 1e-6;
+    ct.push({ y: Z - c * s, et: et, txt: et && c > 0 ? corto(c, 0) : '' });
+  }
+  return ct;
+}
+function marcasKg(d, kgMin, kgTope, n, yDeKg, rTop) {
+  var kPaso = Math.max(100, pasoBonito(kgTope - kgMin, n)), kt = [];
+  for (var kg = Math.ceil(kgMin / kPaso) * kPaso; kg <= kgTope + 0.01 && kt.length <= n + 1; kg += kPaso) {
+    var yk = yDeKg(kg); if (yk < rTop - 1) break;
+    kt.push({ y: yk, txt: corto(kg, 0) });
+  }
+  return kt;
+}
+/* Cifra corta para que quepa en reglas y pastillas: 73,1M · 125k */
+function corto(n, dec) {
+  var a = Math.abs(n);
+  if (a >= 1e6) return fmtD(n / 1e6, 1) + 'M';
+  if (a >= 1e5) return fmtD(n / 1e3, 0) + 'k';
+  return fmtD(n, dec);
+}
+/* Diferencia entre ahora y quedará */
+function diferencia(d, cmA, cmB) {
+  if (cmB === null || Math.abs(cmB - cmA) <= 0.05) return null;
+  var rho = densidadDe(d, E.densidad), kA = kgEn(d, cmA), kB = kgEn(d, cmB), sg = function (x) { return x >= 0 ? '+' : '−'; };
+  return { cm: sg(cmB - cmA) + fmtD(Math.abs(cmB - cmA), 1) + ' cm', kg: sg(kB - kA) + fmtD(Math.abs(kB - kA), 0) + ' kg',
+    l: sg(kB - kA) + fmtD(Math.abs(kB - kA) / rho, 0) + ' L' };
+}
 var COLOR_ACEITE = { Oliva: ['#7d8a12', '#d4b81c'], Semillas: ['#c99a10', '#f3d34a'] };
 function limpiarDibujo(id, pie) { $(id).innerHTML = ''; $(id)._g = null; if (pie) $(pie).classList.add('oculto'); }
 function dibujar(id, pie, d, cmA, cmB, alArrastrar) {
@@ -1012,6 +1087,7 @@ function dibujar(id, pie, d, cmA, cmB, alArrastrar) {
   c.innerHTML = (compacto ? svgCompacto(g) : svgTanque(g)) + '<div class="arrastre" aria-hidden="true"></div>';
   c._g = g; c._cb = alArrastrar;
   if (pie) $(pie).classList.remove('oculto');
+  return g;
 }
 /* Altura física p (cm sobre la soldadura o el fondo plano) donde hay esos kg. Solo para dibujar. */
 function alturaDeKg(d, kg) {
@@ -1034,29 +1110,20 @@ function geoTanque(d, cmA, cmB, VH, uid) {
   var yA = yP(pA), yB = yP(pB), oy = Math.max(yA, yB), by = Math.min(yA, yB);
   if (pA <= -hc + 0.001 && pB <= -hc + 0.001) oy = AY + 4;
   var Z = off ? AY : Y2, rlen = Ptop + off, rTop = Z - rlen * s;
-  var paso = [10, 20, 25, 50, 100, 200, 500].filter(function (x) { return x * s >= fs * 2.4; })[0] || 500;
-  var menor = 10 * s >= 5 ? 10 : paso / 2, ct = [];
-  for (var c = 0; c <= rlen + 0.01; c += menor) {
-    var y = Z - c * s, et = Math.abs(c / paso - Math.round(c / paso)) < 1e-6;
-    ct.push({ y: y, et: et, txt: et && c > 0 ? String(c) : '' });
-  }
-  var kgTope = kgEn(d, rlen), kgMin = cono ? 0 : Math.max(0, d.desnivel || 0), kt = [];
-  var kPaso = [100, 200, 250, 500, 1000, 2000, 2500, 5000, 10000, 20000, 25000, 50000].filter(function (x) { return (kgTope - kgMin) / x <= 6; })[0] || 50000;
-  for (var kg = Math.ceil(kgMin / kPaso) * kPaso; kg <= kgTope + 0.01; kg += kPaso) {
-    var yk = yP(alturaDeKg(d, kg)); if (yk < rTop - 1) break;
-    kt.push({ y: yk, txt: fmtD(kg, 0) });
-  }
-  var marcas = [{ y: yA, col: '#c8102e', dash: '', py: yA - 15, cm: fmtD(cmA, 1) + ' cm', kg: fmtD(kgEn(d, cmA), 0) + ' kg' }];
+  var ct = marcasCm(rlen, Z, s, fs * 2.4);
+  var kgTope = kgEn(d, rlen), kgMin = cono ? 0 : Math.max(0, d.desnivel || 0);
+  var kt = marcasKg(d, kgMin, kgTope, 6, function (kg) { return yP(alturaDeKg(d, kg)); }, rTop);
+  var marcas = [{ y: yA, col: '#c8102e', dash: '', py: yA - 15, cm: corto(cmA, 1) + ' cm', kg: corto(kgEn(d, cmA), 0) + ' kg' }];
   if (cmB !== null && Math.abs(cmB - cmA) > 0.05) {
     var py = yB - 15; if (Math.abs(yB - yA) < 33) py = yB < yA ? yA - 49 : yA + 19;
-    marcas.push({ y: yB, col: '#17191c', dash: '6 4', py: py, cm: fmtD(cmB, 1) + ' cm', kg: fmtD(kgEn(d, cmB), 0) + ' kg' });
+    marcas.push({ y: yB, col: '#17191c', dash: '6 4', py: py, cm: corto(cmB, 1) + ' cm', kg: corto(kgEn(d, cmB), 0) + ' kg' });
   }
   marcas.forEach(function (m) { m.py = Math.max(2, Math.min(VH - 32, m.py)); });
   var textoTecho = cono ? ['Techo: no se llena', 'ni se calcula'] : (lim ? [] : ['Sin altura máxima']);
   var yTexto = Y1 + fs * 1.5;
   if (marcas.some(function (m) { return m.y < yTexto + fs * 1.6 + 8; })) textoTecho = [];
   var lit = litrosDentro(d, cmA, cmB, oy, by, Y1, Y2, AY, fs, false);
-  return { lit: lit, uid: uid, VH: VH, fs: fs, R: R, CX: CX, TOP: TOP, Y1: Y1, Y2: Y2, AY: AY, FL: FL, cono: cono, techo: techo, lim: lim,
+  return { dif: diferencia(d, cmA, cmB), lit: lit, uid: uid, VH: VH, fs: fs, R: R, CX: CX, TOP: TOP, Y1: Y1, Y2: Y2, AY: AY, FL: FL, cono: cono, techo: techo, lim: lim,
     pts: pts.map(function (q) { return q[0].toFixed(1) + ',' + q[1].toFixed(1); }).join(' '),
     oy: oy, by: by, Z: Z, s: s, rlen: rlen, rTop: rTop, ct: ct, kt: kt, marcas: marcas, textoTecho: textoTecho, yTexto: yTexto,
     col: COLOR_ACEITE[d.tipo] || COLOR_ACEITE.Oliva, nombre: d.tipo + ' ' + d.numero, cmA: cmA };
@@ -1093,6 +1160,7 @@ function svgTanque(g) {
   h.push('<line x1="0" x2="420" y1="' + g.oy + '" y2="' + g.oy + '" stroke="#fff6c2" stroke-width="2" opacity=".8"/></g>');
   h.push('<polygon points="' + g.pts + '" fill="none" stroke="url(#ac' + u + ')" stroke-width="7" stroke-linejoin="round"/>');
   h.push(svgLitros(g.lit, g.CX, fs));
+  h.push(svgCota(g, 304, fs, false));
   var xl = g.CX - g.R - 4, xr = g.CX + g.R + 4;
   if (g.cono) {
     h.push('<line x1="' + xl + '" x2="' + xr + '" y1="' + g.Y1 + '" y2="' + g.Y1 + '" stroke="#5e666d" stroke-width="2"/>');
@@ -1137,7 +1205,7 @@ function svgTanque(g) {
 function litrosDentro(d, cmA, cmB, oy, by, Y1, Y2, AY, fs, compacto) {
   var rho = densidadDe(d, E.densidad), lA = kgEn(d, cmA) / rho, cambia = cmB !== null && Math.abs(cmB - cmA) > 0.05;
   var lB = cambia ? kgEn(d, cmB) / rho : null;
-  var lineas = !cambia ? [fmtD(lA, 0) + ' L'] : (compacto ? [fmtD(lA, 0) + ' L', '→ ' + fmtD(lB, 0) + ' L'] : [fmtD(lA, 0) + ' → ' + fmtD(lB, 0) + ' L']);
+  var lineas = !cambia ? [corto(lA, 0) + ' L'] : (compacto ? [corto(lA, 0) + ' L', '→ ' + corto(lB, 0) + ' L'] : [corto(lA, 0) + ' → ' + corto(lB, 0) + ' L']);
   var altoTxt = lineas.length * fs * 1.2, fondo = Math.min(Y2, AY) - fs * 1.4;
   var y;
   if (fondo - oy >= altoTxt + fs * 0.6) y = (oy + fondo) / 2 - altoTxt / 2 + fs * 0.95;
@@ -1151,6 +1219,24 @@ function svgLitros(lit, cx, fs) {
   }).join('');
 }
 
+/* Cota entre las dos líneas: flecha vertical y diferencia dentro de la zona rayada si cabe */
+function svgCota(g, x, fs, compacto) {
+  if (!g.dif) return '';
+  var y1 = g.by, y2 = g.oy, alto = y2 - y1, h = [];
+  if (alto >= 10) {
+    h.push('<line x1="' + x + '" x2="' + x + '" y1="' + (y1 + 3) + '" y2="' + (y2 - 3) + '" stroke="#17191c" stroke-width="2"/>');
+    h.push('<path d="M' + (x - 5) + ' ' + (y1 + 9) + ' L' + x + ' ' + (y1 + 1) + ' L' + (x + 5) + ' ' + (y1 + 9) + '" fill="none" stroke="#17191c" stroke-width="2"/>');
+    h.push('<path d="M' + (x - 5) + ' ' + (y2 - 9) + ' L' + x + ' ' + (y2 - 1) + ' L' + (x + 5) + ' ' + (y2 - 9) + '" fill="none" stroke="#17191c" stroke-width="2"/>');
+  }
+  var lineas = compacto ? [g.dif.cm, g.dif.kg] : [g.dif.cm, g.dif.kg, g.dif.l];
+  if (!compacto && alto < lineas.length * fs * 1.2 + 8) lineas = [g.dif.cm + ' · ' + g.dif.kg];
+  if (alto < lineas.length * fs * 1.2 + 6) return h.join('');
+  var y0 = y1 + alto / 2 - (lineas.length * fs * 1.2) / 2 + fs * 0.95;
+  lineas.forEach(function (t, i) {
+    h.push('<text x="' + g.CX + '" y="' + (y0 + i * fs * 1.2) + '" text-anchor="middle" font-size="' + fs + '" font-weight="800" fill="#17191c" stroke="#fff" stroke-width="3" stroke-opacity=".7" paint-order="stroke">' + t + '</text>');
+  });
+  return h.join('');
+}
 /* Dibujo reducido para Traspaso: sin regla de kg ni pastillas; cifras grandes */
 function geoCompacto(d, cmA, cmB, uid) {
   var W = 268, VH = 420, fs = 19, R = 60, CX = 144, TOP = 34;
@@ -1167,21 +1253,17 @@ function geoCompacto(d, cmA, cmB, uid) {
   var yA = yP(pA), yB = yP(pB), oy = Math.max(yA, yB), by = Math.min(yA, yB);
   if (pA <= -hc + 0.001 && pB <= -hc + 0.001) oy = AY + 4;
   var Z = off ? AY : Y2, rlen = Ptop + off, rTop = Z - rlen * s;
-  var paso = [50, 100, 200, 250, 500].filter(function (x) { return x * s >= fs * 1.9; })[0] || 500, ct = [];
-  for (var c = 0; c <= rlen + 0.01; c += 10) {
-    var y = Z - c * s, et = Math.abs(c / paso - Math.round(c / paso)) < 1e-6;
-    if (et || 10 * s >= 3) ct.push({ y: y, et: et, txt: et && c > 0 ? String(c) : '' });
+  var ct = marcasCm(rlen, Z, s, fs * 1.9);
+  var kgTope = kgEn(d, rlen), kgMin = cono ? 0 : Math.max(0, d.desnivel || 0);
+  var kt = marcasKg(d, kgMin, kgTope, 4, function (kg) { return yP(alturaDeKg(d, kg)); }, rTop);
+  var marcas = [{ y: yA, col: '#c8102e', dash: '', py: yA - 13, cm: corto(cmA, 1), kg: corto(kgEn(d, cmA), 0) }];
+  if (cmB !== null && Math.abs(cmB - cmA) > 0.05) {
+    var py = yB - 13; if (Math.abs(yB - yA) < 28) py = yB < yA ? yA - 41 : yA + 15;
+    marcas.push({ y: yB, col: '#17191c', dash: '7 5', py: py, cm: corto(cmB, 1), kg: corto(kgEn(d, cmB), 0) });
   }
-  var kgTope = kgEn(d, rlen), kgMin = cono ? 0 : Math.max(0, d.desnivel || 0), kt = [];
-  var kPaso = [500, 1000, 2000, 2500, 5000, 10000, 20000, 25000, 50000].filter(function (x) { return (kgTope - kgMin) / x <= 4; })[0] || 50000;
-  for (var kg = Math.ceil(kgMin / kPaso) * kPaso; kg <= kgTope + 0.01; kg += kPaso) {
-    var yk = yP(alturaDeKg(d, kg)); if (yk < rTop - 1) break;
-    kt.push({ y: yk, txt: fmtD(kg, 0) });
-  }
-  var marcas = [{ y: yA, col: '#c8102e', dash: '' }];
-  if (cmB !== null && Math.abs(cmB - cmA) > 0.05) marcas.push({ y: yB, col: '#17191c', dash: '7 5' });
+  marcas.forEach(function (m) { m.py = Math.max(2, Math.min(VH - 28, m.py)); });
   var lit = litrosDentro(d, cmA, cmB, oy, by, Y1, Y2, AY, fs, true);
-  return { lit: lit, uid: uid, W: W, VH: VH, fs: fs, R: R, CX: CX, TOP: TOP, Y1: Y1, Y2: Y2, AY: AY, FL: FL, cono: cono, techo: techo, lim: lim,
+  return { dif: diferencia(d, cmA, cmB), lit: lit, uid: uid, W: W, VH: VH, fs: fs, R: R, CX: CX, TOP: TOP, Y1: Y1, Y2: Y2, AY: AY, FL: FL, cono: cono, techo: techo, lim: lim,
     pts: pts.map(function (q) { return q[0].toFixed(1) + ',' + q[1].toFixed(1); }).join(' '),
     oy: oy, by: by, Z: Z, s: s, rlen: rlen, rTop: rTop, ct: ct, kt: kt, marcas: marcas,
     col: COLOR_ACEITE[d.tipo] || COLOR_ACEITE.Oliva, nombre: d.tipo + ' ' + d.numero, cmA: cmA };
@@ -1217,25 +1299,33 @@ function svgCompacto(g) {
   var xl = g.CX - g.R - 3, xr = g.CX + g.R + 3;
   if (g.cono) h.push('<line x1="' + xl + '" x2="' + xr + '" y1="' + g.Y2 + '" y2="' + g.Y2 + '" stroke="#c8102e" stroke-width="2.5" stroke-dasharray="6 4"/>');
   else h.push('<line x1="' + xl + '" x2="' + xr + '" y1="' + g.Y1 + '" y2="' + g.Y1 + '" stroke="#c8102e" stroke-width="2.5"' + (g.lim ? '' : ' stroke-dasharray="6 4"') + '/>');
+  function tapado(y) { return g.marcas.some(function (m) { return Math.abs(y - (m.py + 13)) < fs * 1.15; }); }
   /* kg a la izquierda */
   h.push('<text x="' + (KX + 5) + '" y="' + (g.TOP - 14) + '" text-anchor="middle" font-size="' + fs + '" font-weight="700" fill="#5d646c">kg</text>');
   h.push('<rect x="' + KX + '" y="' + g.rTop + '" width="10" height="' + (g.AY - g.rTop) + '" rx="2" fill="#E9ECEF" stroke="#B9C1C8"/>');
   g.kt.forEach(function (k) {
     h.push('<line x1="' + KX + '" x2="' + (KX + 10) + '" y1="' + k.y + '" y2="' + k.y + '" stroke="#5d646c" stroke-width="1.4"/>');
-    h.push('<text x="' + (KX - 4) + '" y="' + (k.y + fs * 0.35) + '" text-anchor="end" font-size="' + fs + '" font-weight="600" fill="#5d646c">' + k.txt + '</text>');
+    if (!tapado(k.y)) h.push('<text x="' + (KX - 4) + '" y="' + (k.y + fs * 0.35) + '" text-anchor="end" font-size="' + fs + '" font-weight="600" fill="#5d646c">' + k.txt + '</text>');
   });
   /* cm a la derecha */
   h.push('<text x="' + (RX + 8) + '" y="' + (g.TOP - 14) + '" text-anchor="middle" font-size="' + fs + '" font-weight="700" fill="#8a6a10">cm</text>');
   h.push('<rect x="' + RX + '" y="' + g.rTop + '" width="16" height="' + (g.rlen * g.s) + '" rx="2" fill="url(#re' + u + ')" stroke="#a7841a"/>');
   g.ct.forEach(function (c) {
     h.push('<line x1="' + (c.et ? RX - 5 : RX + 8) + '" x2="' + (RX + 16) + '" y1="' + c.y + '" y2="' + c.y + '" stroke="#3b3110" stroke-width="' + (c.et ? 1.6 : 0.8) + '"/>');
-    if (c.txt) h.push('<text x="' + (RX + 20) + '" y="' + (c.y + fs * 0.35) + '" font-size="' + fs + '" font-weight="600" fill="#5d646c">' + c.txt + '</text>');
+    if (c.txt && !tapado(c.y)) h.push('<text x="' + (RX + 20) + '" y="' + (c.y + fs * 0.35) + '" font-size="' + fs + '" font-weight="600" fill="#5d646c">' + c.txt + '</text>');
   });
-  h.push('<text x="' + (RX + 20) + '" y="' + (g.Z + fs * 0.35) + '" font-size="' + fs + '" font-weight="700" fill="#c8102e">0</text>');
+  if (!tapado(g.Z)) h.push('<text x="' + (RX + 20) + '" y="' + (g.Z + fs * 0.35) + '" font-size="' + fs + '" font-weight="700" fill="#c8102e">0</text>');
   g.marcas.forEach(function (m) {
     h.push('<line x1="' + (KX + 10) + '" x2="' + RX + '" y1="' + m.y + '" y2="' + m.y + '" stroke="' + m.col + '" stroke-width="3"' + (m.dash ? ' stroke-dasharray="' + m.dash + '"' : '') + '/>');
   });
+  h.push(svgCota(g, RX - 6, fs, true));
   h.push(svgLitros(g.lit, g.CX, fs));
+  g.marcas.forEach(function (m) {
+    h.push('<rect x="0" y="' + m.py + '" width="' + (KX + 4) + '" height="26" rx="13" fill="' + m.col + '"/>');
+    h.push('<text x="' + ((KX + 4) / 2) + '" y="' + (m.py + 19) + '" text-anchor="middle" font-size="' + fs + '" font-weight="700" fill="#fff">' + m.kg + '</text>');
+    h.push('<rect x="' + (RX - 4) + '" y="' + m.py + '" width="' + (g.W - RX + 4) + '" height="26" rx="13" fill="' + m.col + '"/>');
+    h.push('<text x="' + ((RX - 4 + g.W) / 2) + '" y="' + (m.py + 19) + '" text-anchor="middle" font-size="' + fs + '" font-weight="700" fill="#fff">' + m.cm + '</text>');
+  });
   h.push('</svg>');
   return h.join('');
 }
