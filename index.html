@@ -58,6 +58,9 @@
   .rejilla button.sin-datos{color:#B5B5B5;border-style:dashed}
   .rejilla button.sin-datos[aria-pressed="true"]{color:#fff;border-style:solid}
   .rejilla button:active{transform:scale(.96)}
+  .rejilla button.no-existe{color:#C9C9C9;background:#F3F3F3;border-color:#ECECEC;cursor:not-allowed}
+  .fila-existe{display:flex!important;align-items:center;gap:10px;font-size:16px!important;color:var(--texto)!important;margin-top:16px!important}
+  .fila-existe input{width:22px;height:22px;accent-color:var(--rojo)}
 
   /* Calculadora */
   .cabecera-calc{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px}
@@ -394,11 +397,20 @@
       <p class="nota">El depósito usa la constante de su tipo. La otra se guarda como referencia.</p>
       <label for="fCono">Altura del cono inferior (cm)</label>
       <input id="fCono" type="text" inputmode="decimal" placeholder="Vacío si no tiene cono">
-      <label for="fCil">Altura del cilindro (cm)</label>
-      <input id="fCil" type="text" inputmode="decimal" placeholder="Opcional">
+      <label for="fCil">Altura máxima (cm)</label>
+      <input id="fCil" type="text" inputmode="decimal" placeholder="Cm de la regla con el depósito lleno">
       <label for="fDen">Densidad (kg/L)</label>
       <input id="fDen" type="text" inputmode="decimal" placeholder="Vacío = la general de Ajustes">
-      <p class="nota">Con altura de cono, el desnivel se calcula solo y se puede medir desde el cilindro o desde el fondo. La altura del cilindro sirve para avisar si la medida se pasa.</p>
+      <p class="nota">Con altura de cono, el desnivel se calcula solo y se puede medir desde el cilindro o desde el fondo. La altura máxima sirve para decir si cabe y avisar si la medida se pasa.</p>
+      <label for="fForma">Forma</label>
+      <select id="fForma" class="sel-dep" style="margin-top:0">
+        <option value="">Sin indicar</option>
+        <option value="Vertical">Vertical</option>
+        <option value="Cónico">Cónico</option>
+        <option value="Aljibe">Aljibe</option>
+      </select>
+      <label class="fila-existe"><input id="fExiste" type="checkbox"> El depósito existe</label>
+      <p class="nota">Si no existe, sale en gris y no se puede elegir. Sus datos se guardan por si algún día existe.</p>
       <p class="error" id="eForm" role="alert"></p>
       <div class="fila-btn">
         <button class="btn btn-rojo" id="bGuardar">Guardar</button>
@@ -625,9 +637,10 @@ function pintarRejilla() {
   lista.forEach(function (d) {
     var b = document.createElement('button');
     b.textContent = d.numero;
-    b.setAttribute('aria-label', 'Depósito ' + d.numero + (configurado(d) ? '' : ', sin configurar'));
+    b.setAttribute('aria-label', 'Depósito ' + d.numero + (!existe(d) ? ', no existe' : configurado(d) ? '' : ', sin configurar'));
     b.setAttribute('aria-pressed', String(!!E.dep && E.dep.numero === d.numero));
-    if (!configurado(d)) b.className = 'sin-datos';
+    if (!existe(d)) { b.className = 'no-existe'; b.disabled = true; }
+    else if (!configurado(d)) b.className = 'sin-datos';
     b.addEventListener('click', function () {
       E.dep = d;
       pintarRejilla(); pintarTab();
@@ -659,7 +672,7 @@ function pintarCalc() {
     limpiarDibujo('dCalc', 'pCalc');
     return;
   }
-  $('hDep').textContent = 'Depósito ' + d.numero + ' · ' + d.tipo;
+  $('hDep').textContent = nombreLargo(d);
   if (!configurado(d)) {
     $('hConst').textContent = '';
     inp.disabled = true; inp.value = '';
@@ -730,9 +743,11 @@ function pintarLista() {
     b.querySelector('.det').innerHTML =
       'Desnivel <b>' + txt(d.desnivel) + '</b> kg<br>' +
       'Oliva <b>' + txt(d.kOliva) + '</b> · Semillas <b>' + txt(d.kSemillas) + '</b>' +
-      (tieneCono(d) ? '<br>Cono <b>' + txt(d.alturaCono) + '</b> cm · Cilindro <b>' + txt(d.alturaCilindro) + '</b> cm' : '') +
+      (tieneCono(d) ? '<br>Cono <b>' + txt(d.alturaCono) + '</b> cm · Altura máx. <b>' + txt(d.alturaCilindro) + '</b> cm' : '') +
       (typeof d.densidad === 'number' ? '<br>Densidad <b>' + txt(d.densidad) + '</b>' : '') +
-      (configurado(d) ? '' : '<br><b style="color:var(--rojo)">Sin configurar</b>');
+      (d.forma ? '<br>Forma <b>' + d.forma + '</b>' : '') +
+      (typeof d.alturaCilindro === 'number' && !tieneCono(d) ? '<br>Altura máx. <b>' + txt(d.alturaCilindro) + '</b> cm' : '') +
+      (!existe(d) ? '<br><b style="color:var(--gris)">No existe</b>' : configurado(d) ? '' : '<br><b style="color:var(--rojo)">Sin configurar</b>');
     b.addEventListener('click', function () { abrirForm(d); });
     li.appendChild(b); ul.appendChild(li);
   });
@@ -752,6 +767,8 @@ function abrirForm(d) {
   $('fCono').value = d && d.alturaCono !== null && d.alturaCono !== undefined ? fmtConst(d.alturaCono) : '';
   $('fCil').value = d && d.alturaCilindro !== null && d.alturaCilindro !== undefined ? fmtConst(d.alturaCilindro) : '';
   $('fDen').value = d && d.densidad !== null && d.densidad !== undefined ? fmtConst(d.densidad) : '';
+  $('fForma').value = d && d.forma ? d.forma : '';
+  $('fExiste').checked = !d || d.existe !== false;
   $('bBorrar').classList.toggle('oculto', !d);
   $('eForm').textContent = '';
   mostrarVista('vForm');
@@ -782,7 +799,9 @@ $('bGuardar').addEventListener('click', function () {
       kSemillas: leerCampo('fKs', 'Kg/cm semillas', false),
       alturaCono: leerCampo('fCono', 'Altura del cono', false),
       alturaCilindro: leerCampo('fCil', 'Altura del cilindro', false),
-      densidad: leerCampo('fDen', 'Densidad', false)
+      densidad: leerCampo('fDen', 'Densidad', false),
+      forma: $('fForma').value,
+      existe: $('fExiste').checked
     };
   } catch (e) { $('eForm').textContent = e.message; return; }
   var orig = E.editando ? { tipo: E.editando.tipo, numero: E.editando.numero } : null;
@@ -801,6 +820,12 @@ $('bBorrar').addEventListener('click', function () {
     }, function (msg) { $('eForm').textContent = msg; });
   });
 });
+
+/* ---------- Existe y forma ---------- */
+function existe(d) { return d.existe !== false; }
+function disponible(d) { return existe(d) && configurado(d); }
+function nombreLargo(d) { return 'Depósito ' + d.numero + ' · ' + d.tipo + (d.forma ? ' · ' + d.forma : ''); }
+function esAljibe(d) { return d.forma === 'Aljibe' && !tieneCono(d); }
 
 /* ---------- Pestañas ---------- */
 function claveDep(d) { return d.tipo + '|' + d.numero; }
@@ -864,7 +889,7 @@ function veredicto(id, clase, titulo, texto) {
 /* ---------- Camión ---------- */
 function pintarCam() {
   var d = E.dep, ok = !!(d && configurado(d));
-  $('hCam').textContent = d ? 'Depósito ' + d.numero + ' · ' + d.tipo : 'Elige un depósito';
+  $('hCam').textContent = d ? nombreLargo(d) : 'Elige un depósito';
   $('sModoCam').classList.toggle('oculto', !(d && tieneCono(d)));
   $('iCamCm').disabled = !ok; $('iCamKg').disabled = !ok;
   if (!ok) {
@@ -939,9 +964,9 @@ function opcionesTr(sel, valor) {
   sel.innerHTML = '';
   ['Oliva', 'Semillas'].forEach(function (t) {
     var g = document.createElement('optgroup'); g.label = t;
-    depositosDe(t).filter(configurado).forEach(function (d) {
+    depositosDe(t).filter(disponible).forEach(function (d) {
       var o = document.createElement('option');
-      o.value = claveDep(d); o.textContent = d.tipo + ' ' + d.numero;
+      o.value = claveDep(d); o.textContent = d.tipo + ' ' + d.numero + (d.forma ? ' · ' + d.forma : '');
       g.appendChild(o);
     });
     if (g.children.length) sel.appendChild(g);
@@ -949,8 +974,10 @@ function opcionesTr(sel, valor) {
   sel.value = valor || '';
 }
 function pintarTr() {
-  var lista = E.depositos.filter(configurado);
-  if (!E.trO || !depPorClave(E.trO)) E.trO = E.dep && configurado(E.dep) ? claveDep(E.dep) : (lista[0] ? claveDep(lista[0]) : null);
+  var lista = E.depositos.filter(disponible);
+  if (E.trO && !(depPorClave(E.trO) && disponible(depPorClave(E.trO)))) E.trO = null;
+  if (E.trD && !(depPorClave(E.trD) && disponible(depPorClave(E.trD)))) E.trD = null;
+  if (!E.trO || !depPorClave(E.trO)) E.trO = E.dep && disponible(E.dep) ? claveDep(E.dep) : (lista[0] ? claveDep(lista[0]) : null);
   if (!E.trD || !depPorClave(E.trD) || E.trD === E.trO) {
     var tO = (depPorClave(E.trO) || {}).tipo;
     var otro = lista.filter(function (d) { return claveDep(d) !== E.trO && d.tipo === tO; })[0] ||
@@ -1121,7 +1148,8 @@ function limpiarDibujo(id, pie) { $(id).innerHTML = ''; $(id)._g = null; if (pie
 function dibujar(id, pie, d, cmA, cmB, alArrastrar, alArrastrarB) {
   var compacto = id === 'dO' || id === 'dD', c = $(id);
   var fijo = c._arrastrando && c._g && c._g.nombre === d.tipo + ' ' + d.numero ? c._g.Ptop : null;
-  var g = compacto ? geoCompacto(d, cmA, cmB, id, fijo) : geoTanque(d, cmA, cmB, id === 'dCalc' ? 500 : 540, id, fijo);
+  var alto = esAljibe(d) ? 420 : (id === 'dCalc' ? 500 : 540);
+  var g = compacto ? geoCompacto(d, cmA, cmB, id, fijo) : geoTanque(d, cmA, cmB, alto, id, fijo);
   c.innerHTML = (compacto ? svgCompacto(g) : svgTanque(g)) + '<div class="arrastre" aria-hidden="true"></div>';
   c._g = g; c._cb = alArrastrar; c._cbB = alArrastrarB || null;
   if (pie) $(pie).classList.remove('oculto');
@@ -1136,12 +1164,14 @@ function alturaDeKg(d, kg) {
 }
 function geoTanque(d, cmA, cmB, VH, uid, fijo) {
   var cono = tieneCono(d), hc = cono ? d.alturaCono : 0, techo = cono ? hc : 0; /* techo: solo dibujo, no se calcula */
-  var off = cono && E.modo === 'fondo' ? hc : 0, fs = 15, R = 92, CX = 202, TOP = 48;
+  var alj = esAljibe(d);
+  var off = cono && E.modo === 'fondo' ? hc : 0, fs = 15, R = alj ? 108 : 92, CX = 202, TOP = alj ? 96 : 48;
   var lim = typeof d.alturaCilindro === 'number' && d.alturaCilindro > 0 ? d.alturaCilindro : 0;
   var pA = cmA - off, pB = cmB === null ? pA : cmB - off;
   var Ptop = lim || fijo || Math.max(100, Math.ceil(Math.max(pA, pB, 0) * 1.25 / 50) * 50);
   var s = (VH - TOP - 50) / (techo + Ptop + hc);
   var Y1 = TOP + techo * s, Y2 = Y1 + Ptop * s, AY = Y2 + hc * s, FL = AY + (cono ? 34 : 14);
+  if (alj) { s = (VH - TOP - 24) / Ptop; Y2 = Y1 + Ptop * s; AY = Y2; FL = AY + 12; }
   var pts = techo ? [[CX, TOP]] : [[CX - R, Y1]];
   pts.push([CX + R, Y1], [CX + R, Y2]); if (cono) pts.push([CX, AY]); pts.push([CX - R, Y2]); if (techo) pts.push([CX - R, Y1]);
   function yP(p) { return Y2 - Math.max(-hc, Math.min(p, Ptop + techo)) * s; }
@@ -1161,7 +1191,7 @@ function geoTanque(d, cmA, cmB, VH, uid, fijo) {
   var yTexto = Y1 + fs * 1.5;
   if (marcas.some(function (m) { return m.y < yTexto + fs * 1.6 + 8; })) textoTecho = [];
   var lit = litrosDentro(d, cmA, cmB, oy, by, Y1, Y2, AY, fs, false);
-  return { Ptop: Ptop, dif: diferencia(d, cmA, cmB), lit: lit, uid: uid, VH: VH, fs: fs, R: R, CX: CX, TOP: TOP, Y1: Y1, Y2: Y2, AY: AY, FL: FL, cono: cono, techo: techo, lim: lim,
+  return { alj: alj, Ptop: Ptop, dif: diferencia(d, cmA, cmB), lit: lit, uid: uid, VH: VH, fs: fs, R: R, CX: CX, TOP: TOP, Y1: Y1, Y2: Y2, AY: AY, FL: FL, cono: cono, techo: techo, lim: lim,
     pts: pts.map(function (q) { return q[0].toFixed(1) + ',' + q[1].toFixed(1); }).join(' '),
     oy: oy, by: by, Z: Z, s: s, rlen: rlen, rTop: rTop, ct: ct, kt: kt, marcas: marcas, textoTecho: textoTecho, yTexto: yTexto,
     col: COLOR_ACEITE[d.tipo] || COLOR_ACEITE.Oliva, nombre: d.tipo + ' ' + d.numero, cmA: cmA };
@@ -1176,17 +1206,22 @@ function svgTanque(g) {
     '<linearGradient id="re' + u + '" x1="0" x2="1"><stop offset="0" stop-color="#f6d75e"/><stop offset="1" stop-color="#e2b42c"/></linearGradient>' +
     '<pattern id="ra' + u + '" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="9" stroke="#fff" stroke-width="3.5" stroke-opacity=".6"/></pattern>' +
     '<pattern id="te' + u + '" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)"><line x1="0" y1="0" x2="0" y2="8" stroke="#9aa3ab" stroke-width="2" stroke-opacity=".5"/></pattern>' +
+    '<pattern id="ti' + u + '" width="10" height="10" patternUnits="userSpaceOnUse"><circle cx="2" cy="3" r="1" fill="#b9a57f"/><circle cx="7" cy="8" r="0.8" fill="#b9a57f"/></pattern>' +
     '<clipPath id="cp' + u + '"><polygon points="' + g.pts + '"/></clipPath></defs>');
-  h.push('<ellipse cx="202" cy="' + g.FL + '" rx="' + (g.R + 30) + '" ry="7" fill="#000" opacity=".12"/>');
-  h.push('<line x1="6" x2="414" y1="' + g.FL + '" y2="' + g.FL + '" stroke="#E3E5E8" stroke-width="2"/>');
-  if (g.cono) {
+  if (g.alj) h.push(svgAljibeFondo(g));
+  else {
+    h.push('<ellipse cx="202" cy="' + g.FL + '" rx="' + (g.R + 30) + '" ry="7" fill="#000" opacity=".12"/>');
+    h.push('<line x1="6" x2="414" y1="' + g.FL + '" y2="' + g.FL + '" stroke="#E3E5E8" stroke-width="2"/>');
+  }
+  if (g.alj) {
+  } else if (g.cono) {
     h.push('<rect x="' + (g.CX - g.R + 8) + '" y="' + (g.Y2 - 30) + '" width="8" height="' + (g.FL - g.Y2 + 30) + '" fill="#8f979e"/>');
     h.push('<rect x="' + (g.CX + g.R - 16) + '" y="' + (g.Y2 - 30) + '" width="8" height="' + (g.FL - g.Y2 + 30) + '" fill="#7d858c"/>');
     h.push('<rect x="198" y="' + g.AY + '" width="8" height="14" fill="#7c858d"/><rect x="191" y="' + (g.AY + 12) + '" width="22" height="9" rx="2" fill="#5e666d"/>');
   } else {
     h.push('<rect x="' + (g.CX - g.R - 6) + '" y="' + g.AY + '" width="' + (2 * g.R + 12) + '" height="10" rx="2" fill="#9aa2a9"/>');
   }
-  h.push('<rect x="186" y="' + (g.TOP - 10) + '" width="32" height="12" rx="2" fill="url(#ac' + u + ')" stroke="#5e666d"/>');
+  if (!g.alj) h.push('<rect x="186" y="' + (g.TOP - 10) + '" width="32" height="12" rx="2" fill="url(#ac' + u + ')" stroke="#5e666d"/>');
   h.push('<polygon points="' + g.pts + '" fill="url(#in' + u + ')"/>');
   h.push('<g clip-path="url(#cp' + u + ')">');
   if (g.techo) h.push('<rect x="0" y="0" width="420" height="' + g.Y1 + '" fill="url(#te' + u + ')"/>');
@@ -1197,6 +1232,7 @@ function svgTanque(g) {
   }
   h.push('<line x1="0" x2="420" y1="' + g.oy + '" y2="' + g.oy + '" stroke="#fff6c2" stroke-width="2" opacity=".8"/></g>');
   h.push('<polygon points="' + g.pts + '" fill="none" stroke="url(#ac' + u + ')" stroke-width="7" stroke-linejoin="round"/>');
+  if (g.alj) h.push(svgAljibeTejado(g, false));
   h.push(svgLitros(g.lit, g.CX, fs));
   h.push(svgCota(g, 304, fs, false));
   var xl = g.CX - g.R - 4, xr = g.CX + g.R + 4;
@@ -1212,14 +1248,15 @@ function svgTanque(g) {
   }
   function tapado(y) { return g.marcas.some(function (m) { return Math.abs(y - (m.py + 15)) < fs * 1.2; }); }
   /* Regla de kg (izquierda) */
-  h.push('<text x="81" y="' + (g.TOP - 22) + '" text-anchor="middle" font-size="' + fs + '" font-weight="700" fill="#5d646c">kg</text>');
+  var yCab = g.alj ? g.Y1 - 56 : g.TOP - 22;
+  h.push('<text x="81" y="' + yCab + '" text-anchor="middle" font-size="' + fs + '" font-weight="700" fill="#5d646c">kg</text>');
   h.push('<rect x="74" y="' + g.rTop + '" width="14" height="' + (g.AY - g.rTop) + '" rx="2" fill="#E9ECEF" stroke="#B9C1C8"/>');
   g.kt.forEach(function (k) {
     h.push('<line x1="74" x2="88" y1="' + k.y + '" y2="' + k.y + '" stroke="#5d646c" stroke-width="1.4"/>');
     if (!tapado(k.y)) h.push('<text x="68" y="' + (k.y + fs * 0.35) + '" text-anchor="end" font-size="' + fs + '" font-weight="600" fill="#5d646c">' + k.txt + '</text>');
   });
   /* Regla de cm (derecha) */
-  h.push('<text x="329" y="' + (g.TOP - 22) + '" text-anchor="middle" font-size="' + fs + '" font-weight="700" fill="#8a6a10">cm</text>');
+  h.push('<text x="329" y="' + yCab + '" text-anchor="middle" font-size="' + fs + '" font-weight="700" fill="#8a6a10">cm</text>');
   h.push('<rect x="318" y="' + g.rTop + '" width="22" height="' + (g.rlen * g.s) + '" rx="2" fill="url(#re' + u + ')" stroke="#a7841a"/>');
   g.ct.forEach(function (c) {
     h.push('<line x1="' + (c.et ? 310 : 326) + '" x2="340" y1="' + c.y + '" y2="' + c.y + '" stroke="#3b3110" stroke-width="' + (c.et ? 1.4 : 0.8) + '"/>');
@@ -1275,9 +1312,30 @@ function svgCota(g, x, fs, compacto) {
   });
   return h.join('');
 }
+/* Aljibe: tierra alrededor, línea de suelo, murete y tejado de cristal a cuatro aguas */
+function svgAljibeFondo(g) {
+  var x0 = 0, x1 = g.W || 420;
+  return '<rect x="' + x0 + '" y="' + g.Y1 + '" width="' + (x1 - x0) + '" height="' + (g.AY - g.Y1 + 12) + '" rx="3" fill="#ece3d2"/>' +
+    '<rect x="' + x0 + '" y="' + g.Y1 + '" width="' + (x1 - x0) + '" height="' + (g.AY - g.Y1 + 12) + '" rx="3" fill="url(#ti' + g.uid + ')"/>' +
+    '<text x="4" y="' + (g.Y1 - 6) + '" font-size="' + (g.fs - 2) + '" font-weight="600" fill="#8a7a5c">suelo</text>';
+}
+function svgAljibeTejado(g, compacto) {
+  var h = [], mur = compacto ? 8 : 10, alto = compacto ? 30 : 40, an = g.R;
+  var yb = g.Y1 - mur, yt = yb - alto, ar = g.R * 0.42, x0 = 0, x1 = g.W || 420;
+  h.push('<line x1="' + x0 + '" x2="' + x1 + '" y1="' + g.Y1 + '" y2="' + g.Y1 + '" stroke="#8a7a5c" stroke-width="3"/>');
+  h.push('<rect x="' + (g.CX - an) + '" y="' + yb + '" width="' + (2 * an) + '" height="' + mur + '" fill="#f4f6f7" stroke="#b9c1c8" stroke-width="1.5"/>');
+  h.push('<polygon points="' + (g.CX - an) + ',' + yb + ' ' + (g.CX + an) + ',' + yb + ' ' + (g.CX + ar) + ',' + yt + ' ' + (g.CX - ar) + ',' + yt + '" fill="#d6e6ee" fill-opacity=".9" stroke="#7f8a93" stroke-width="2.5" stroke-linejoin="round"/>');
+  for (var i = 1; i < 6; i++) {
+    var xb = g.CX - an + i * (2 * an) / 6, xt = g.CX - ar + i * (2 * ar) / 6;
+    h.push('<line x1="' + xb + '" x2="' + xt + '" y1="' + yb + '" y2="' + yt + '" stroke="#9aa5ad" stroke-width="1.5"/>');
+  }
+  h.push('<line x1="' + (g.CX - an + 6) + '" x2="' + (g.CX + an - 6) + '" y1="' + (yb - alto * 0.45) + '" y2="' + (yb - alto * 0.45) + '" stroke="#9aa5ad" stroke-width="1.2" opacity=".8"/>');
+  return h.join('');
+}
 /* Dibujo reducido para Traspaso: sin regla de kg ni pastillas; cifras grandes */
 function geoCompacto(d, cmA, cmB, uid, fijo) {
-  var W = 268, VH = 420, fs = 19, R = 60, CX = 144, TOP = 34;
+  var alj = esAljibe(d);
+  var W = 268, VH = 420, fs = 19, R = alj ? 64 : 60, CX = 144, TOP = alj ? 72 : 34;
   var cono = tieneCono(d), hc = cono ? d.alturaCono : 0, techo = cono ? hc : 0;
   var off = cono && E.modo === 'fondo' ? hc : 0;
   var lim = typeof d.alturaCilindro === 'number' && d.alturaCilindro > 0 ? d.alturaCilindro : 0;
@@ -1285,6 +1343,7 @@ function geoCompacto(d, cmA, cmB, uid, fijo) {
   var Ptop = lim || fijo || Math.max(100, Math.ceil(Math.max(pA, pB, 0) * 1.25 / 50) * 50);
   var s = (VH - TOP - 34) / (techo + Ptop + hc);
   var Y1 = TOP + techo * s, Y2 = Y1 + Ptop * s, AY = Y2 + hc * s, FL = AY + (cono ? 24 : 10);
+  if (alj) { s = (VH - TOP - 20) / Ptop; Y2 = Y1 + Ptop * s; AY = Y2; FL = AY + 10; }
   var pts = techo ? [[CX, TOP]] : [[CX - R, Y1]];
   pts.push([CX + R, Y1], [CX + R, Y2]); if (cono) pts.push([CX, AY]); pts.push([CX - R, Y2]); if (techo) pts.push([CX - R, Y1]);
   function yP(p) { return Y2 - Math.max(-hc, Math.min(p, Ptop + techo)) * s; }
@@ -1301,7 +1360,7 @@ function geoCompacto(d, cmA, cmB, uid, fijo) {
   }
   marcas.forEach(function (m) { m.py = Math.max(2, Math.min(VH - 28, m.py)); });
   var lit = litrosDentro(d, cmA, cmB, oy, by, Y1, Y2, AY, fs, true);
-  return { Ptop: Ptop, dif: diferencia(d, cmA, cmB), lit: lit, uid: uid, W: W, VH: VH, fs: fs, R: R, CX: CX, TOP: TOP, Y1: Y1, Y2: Y2, AY: AY, FL: FL, cono: cono, techo: techo, lim: lim,
+  return { alj: alj, Ptop: Ptop, dif: diferencia(d, cmA, cmB), lit: lit, uid: uid, W: W, VH: VH, fs: fs, R: R, CX: CX, TOP: TOP, Y1: Y1, Y2: Y2, AY: AY, FL: FL, cono: cono, techo: techo, lim: lim,
     pts: pts.map(function (q) { return q[0].toFixed(1) + ',' + q[1].toFixed(1); }).join(' '),
     oy: oy, by: by, Z: Z, s: s, rlen: rlen, rTop: rTop, ct: ct, kt: kt, marcas: marcas,
     col: COLOR_ACEITE[d.tipo] || COLOR_ACEITE.Oliva, nombre: d.tipo + ' ' + d.numero, cmA: cmA };
@@ -1316,9 +1375,12 @@ function svgCompacto(g) {
     '<linearGradient id="re' + u + '" x1="0" x2="1"><stop offset="0" stop-color="#f6d75e"/><stop offset="1" stop-color="#e2b42c"/></linearGradient>' +
     '<pattern id="ra' + u + '" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="9" stroke="#fff" stroke-width="3.5" stroke-opacity=".6"/></pattern>' +
     '<pattern id="te' + u + '" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)"><line x1="0" y1="0" x2="0" y2="8" stroke="#9aa3ab" stroke-width="2" stroke-opacity=".5"/></pattern>' +
+    '<pattern id="ti' + u + '" width="10" height="10" patternUnits="userSpaceOnUse"><circle cx="2" cy="3" r="1" fill="#b9a57f"/><circle cx="7" cy="8" r="0.8" fill="#b9a57f"/></pattern>' +
     '<clipPath id="cp' + u + '"><polygon points="' + g.pts + '"/></clipPath></defs>');
-  h.push('<line x1="2" x2="' + (g.W - 2) + '" y1="' + g.FL + '" y2="' + g.FL + '" stroke="#E3E5E8" stroke-width="2"/>');
-  if (g.cono) {
+  if (g.alj) h.push(svgAljibeFondo(g));
+  else h.push('<line x1="2" x2="' + (g.W - 2) + '" y1="' + g.FL + '" y2="' + g.FL + '" stroke="#E3E5E8" stroke-width="2"/>');
+  if (g.alj) {
+  } else if (g.cono) {
     h.push('<rect x="' + (g.CX - g.R + 6) + '" y="' + (g.Y2 - 20) + '" width="7" height="' + (g.FL - g.Y2 + 20) + '" fill="#8f979e"/>');
     h.push('<rect x="' + (g.CX + g.R - 13) + '" y="' + (g.Y2 - 20) + '" width="7" height="' + (g.FL - g.Y2 + 20) + '" fill="#7d858c"/>');
   } else {
@@ -1334,19 +1396,21 @@ function svgCompacto(g) {
   }
   h.push('</g>');
   h.push('<polygon points="' + g.pts + '" fill="none" stroke="url(#ac' + u + ')" stroke-width="6" stroke-linejoin="round"/>');
+  if (g.alj) h.push(svgAljibeTejado(g, true));
   var xl = g.CX - g.R - 3, xr = g.CX + g.R + 3;
   if (g.cono) h.push('<line x1="' + xl + '" x2="' + xr + '" y1="' + g.Y2 + '" y2="' + g.Y2 + '" stroke="#c8102e" stroke-width="2.5" stroke-dasharray="6 4"/>');
   else h.push('<line x1="' + xl + '" x2="' + xr + '" y1="' + g.Y1 + '" y2="' + g.Y1 + '" stroke="#c8102e" stroke-width="2.5"' + (g.lim ? '' : ' stroke-dasharray="6 4"') + '/>');
   function tapado(y) { return g.marcas.some(function (m) { return Math.abs(y - (m.py + 13)) < fs * 1.15; }); }
   /* kg a la izquierda */
-  h.push('<text x="' + (KX + 5) + '" y="' + (g.TOP - 14) + '" text-anchor="middle" font-size="' + fs + '" font-weight="700" fill="#5d646c">kg</text>');
+  var yCab = g.alj ? g.Y1 - 44 : g.TOP - 14;
+  h.push('<text x="' + (KX + 5) + '" y="' + yCab + '" text-anchor="middle" font-size="' + fs + '" font-weight="700" fill="#5d646c">kg</text>');
   h.push('<rect x="' + KX + '" y="' + g.rTop + '" width="10" height="' + (g.AY - g.rTop) + '" rx="2" fill="#E9ECEF" stroke="#B9C1C8"/>');
   g.kt.forEach(function (k) {
     h.push('<line x1="' + KX + '" x2="' + (KX + 10) + '" y1="' + k.y + '" y2="' + k.y + '" stroke="#5d646c" stroke-width="1.4"/>');
     if (!tapado(k.y)) h.push('<text x="' + (KX - 4) + '" y="' + (k.y + fs * 0.35) + '" text-anchor="end" font-size="' + fs + '" font-weight="600" fill="#5d646c">' + k.txt + '</text>');
   });
   /* cm a la derecha */
-  h.push('<text x="' + (RX + 8) + '" y="' + (g.TOP - 14) + '" text-anchor="middle" font-size="' + fs + '" font-weight="700" fill="#8a6a10">cm</text>');
+  h.push('<text x="' + (RX + 8) + '" y="' + yCab + '" text-anchor="middle" font-size="' + fs + '" font-weight="700" fill="#8a6a10">cm</text>');
   h.push('<rect x="' + RX + '" y="' + g.rTop + '" width="16" height="' + (g.rlen * g.s) + '" rx="2" fill="url(#re' + u + ')" stroke="#a7841a"/>');
   g.ct.forEach(function (c) {
     h.push('<line x1="' + (c.et ? RX - 5 : RX + 8) + '" x2="' + (RX + 16) + '" y1="' + c.y + '" y2="' + c.y + '" stroke="#3b3110" stroke-width="' + (c.et ? 1.6 : 0.8) + '"/>');
